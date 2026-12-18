@@ -30,7 +30,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 6.2 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 6.3 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -44,7 +44,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 <p style="color:var(--muted);font-size:14px;line-height:1.45">Scrivi solo il nome: l'app cerca il prodotto online, compila marca, tipo e ingredienti e tu tocchi <b>Aggiungi</b>.</p>
 <label>Nome del prodotto</label><input id="cerca" placeholder="Es. CeraVe Foaming Cleanser" onkeydown="if(event.key==='Enter')cercaProdotto()">
 <div class="row"><button onclick="cercaProdotto()">🔎 Cerca online</button></div>
-<div id="risultati"></div></div>
+<div id="coda"></div><div id="risultati"></div></div>
 <div class="card"><h2>Oppure aggiungi a mano</h2>
 <label>Nome prodotto</label><input id="nome" placeholder="Es. CeraVe Detergente Idratante">
 <label>Marca</label><input id="marca" placeholder="Es. CeraVe">
@@ -158,6 +158,22 @@ function esporta(){const a=document.createElement('a');a.href=URL.createObjectUR
 function importa(e){const f=e.target.files[0];if(!f)return;f.text().then(t=>{const dati=JSON.parse(t);if(Array.isArray(dati)){prodotti=dati;salva();render();alert('Catalogo importato: '+prodotti.length+' prodotti')}}).catch(()=>alert('File non valido'))}
 // Ricerca automatica prodotto online (Open Beauty Facts, database pubblico gratuito)
 let risultatiRicerca=[];
+let codaVerifiche=JSON.parse(localStorage.getItem('skincareCoda')||'[]');
+function mostraCoda(){const el=document.getElementById('coda');if(!el)return;
+ el.innerHTML=codaVerifiche.length?'<div class="card" style="margin:10px 0"><b>⏳ Verifiche in corso ('+codaVerifiche.length+')</b>'+codaVerifiche.map(q=>'<div class="meta" style="text-transform:none;font-size:13px">• '+esc(q)+' — Pino sta cercando attivi e prezzi ufficiali</div>').join('')+'<div class="meta" style="text-transform:none">Puoi cercare altri prodotti intanto: quando una verifica finisce, compare qui sotto e resta nel catalogo.</div></div>':''}
+function mettiInCoda(q){if(!codaVerifiche.includes(q)){codaVerifiche.push(q);localStorage.setItem('skincareCoda',JSON.stringify(codaVerifiche))}mostraCoda()}
+async function controllaCoda(){if(!codaVerifiche.length||!window.SKINCARE_SERVER_URL)return;
+ try{const cat=(await jsonp(window.SKINCARE_SERVER_URL+'?azione=catalogo&q=catalogo')).catalogo||[];
+  const fatte=[];
+  codaVerifiche.forEach(q=>{const parole=q.toLowerCase().split(/\s+/);
+   const trovato=cat.find(x=>{const tt=(x.marca+' '+x.nome).toLowerCase();return parole.filter(w=>tt.includes(w)).length>=Math.ceil(parole.length*0.6)});
+   if(trovato)fatte.push({q,trovato})});
+  if(fatte.length){codaVerifiche=codaVerifiche.filter(q=>!fatte.some(f=>f.q===q));
+   localStorage.setItem('skincareCoda',JSON.stringify(codaVerifiche));mostraCoda();
+   const box=document.getElementById('risultati');
+   fatte.forEach(f=>box.insertAdjacentHTML('afterbegin','<div class="ok">✅ Verificato da Pino: <b>'+esc(f.trovato.marca)+' '+esc(f.trovato.nome)+'</b><br>Attivi: '+esc(f.trovato.attivi)+'<br>'+esc(f.trovato.note)+'</div>'))}
+ }catch(e){}}
+setInterval(controllaCoda,30000);
 let risultatiWeb=[];
 function jsonp(url){return new Promise((res,rej)=>{const nome='cb'+Date.now();const sc=document.createElement('script');
  window[nome]=d=>{delete window[nome];sc.remove();res(d)};sc.onerror=()=>{delete window[nome];sc.remove();rej(new Error('server'))};
@@ -186,14 +202,7 @@ async function cercaProdotto(){const q=document.getElementById('cerca').value.tr
  if(!q){alert('Scrivi il nome del prodotto');return}
  box.innerHTML='<p style="color:var(--muted)">Cerco sul sito ufficiale e nei negozi…</p>';
  if(window.SKINCARE_SERVER_URL){jsonp(window.SKINCARE_SERVER_URL+'?azione=verifica&q='+encodeURIComponent(q)).catch(()=>{});
-  let tentativi=0;const controllo=setInterval(async()=>{tentativi++;
-   try{const cat=(await jsonp(window.SKINCARE_SERVER_URL+'?azione=catalogo&q=catalogo')).catalogo||[];
-    const parole=q.toLowerCase().split(/\s+/);
-    const trovato=cat.find(x=>{const tt=(x.marca+' '+x.nome).toLowerCase();return parole.filter(w=>tt.includes(w)).length>=Math.ceil(parole.length*0.6)});
-    if(trovato){clearInterval(controllo);
-     box.insertAdjacentHTML('afterbegin','<div class="ok">✅ Verificato da Pino: <b>'+esc(trovato.marca)+' '+esc(trovato.nome)+'</b><br>Attivi: '+esc(trovato.attivi)+'<br>'+esc(trovato.note)+'</div>')}}
-   catch(e){}
-   if(tentativi>=20)clearInterval(controllo)},30000)}
+  mettiInCoda(q)}
  if(window.SKINCARE_SERVER_URL){try{const dati=await jsonp(window.SKINCARE_SERVER_URL+'?q='+encodeURIComponent(q));
    if(dati.risultati&&dati.risultati.length){risultatiWeb=dati.risultati;
     try{const cat=(await jsonp(window.SKINCARE_SERVER_URL+'?azione=catalogo&q=catalogo')).catalogo||await (await fetch('prodotti-it.json?v='+Date.now(),{cache:'no-store'})).json();const parole=q.toLowerCase().split(/\s+/);
@@ -219,6 +228,6 @@ function aggiungiRisultato(i){const x=risultatiRicerca[i];if(!x)return;
  prodotti.push({id:Date.now(),nome:x.product_name,marca:x.brands||'',tipo,attivi:attiviDa(x.ingredients_text),quando:x._curato?x._curato.quando:(tipo==='Protezione solare'?'mattina':'entrambi'),prezzo:x._curato?x._curato.prezzo:'',note:x._curato?x._curato.note:'Trovato online automaticamente'});
  salva();render();alert('Aggiunto: '+(x.brands||'')+' '+x.product_name)}
 
-render();
+render();mostraCoda();controllaCoda();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
