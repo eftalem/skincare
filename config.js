@@ -1,0 +1,1 @@
+window.SKINCARE_SERVER_URL = '';
