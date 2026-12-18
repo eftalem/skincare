@@ -30,7 +30,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 6.4 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 6.5 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -44,7 +44,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 <p style="color:var(--muted);font-size:14px;line-height:1.45">Scrivi solo il nome: l'app cerca il prodotto online, compila marca, tipo e ingredienti e tu tocchi <b>Aggiungi</b>.</p>
 <label>Nome del prodotto</label><input id="cerca" placeholder="Es. CeraVe Foaming Cleanser" onkeydown="if(event.key==='Enter')cercaProdotto()">
 <div class="row"><button onclick="cercaProdotto()">🔎 Cerca online</button></div>
-<div id="coda"></div><div id="risultati"></div></div>
+<div id="risultati"></div></div>
 <div class="card"><h2>Oppure aggiungi a mano</h2>
 <label>Nome prodotto</label><input id="nome" placeholder="Es. CeraVe Detergente Idratante">
 <label>Marca</label><input id="marca" placeholder="Es. CeraVe">
@@ -205,8 +205,7 @@ function attiviDa(ing){const t=(ing||'').toLowerCase();const mappa=[['niacinamid
 async function cercaProdotto(){const q=document.getElementById('cerca').value.trim();const box=document.getElementById('risultati');
  if(!q){alert('Scrivi il nome del prodotto');return}
  box.innerHTML='<p style="color:var(--muted)">Cerco sul sito ufficiale e nei negozi…</p>';
- if(window.SKINCARE_SERVER_URL){jsonp(window.SKINCARE_SERVER_URL+'?azione=verifica&q='+encodeURIComponent(q)).catch(()=>{});
-  mettiInCoda(q)}
+   mettiInCoda(q)}
  if(window.SKINCARE_SERVER_URL){try{const dati=await jsonp(window.SKINCARE_SERVER_URL+'?q='+encodeURIComponent(q));
    if(dati.risultati&&dati.risultati.length){risultatiWeb=dati.risultati;
     try{const cat=(await jsonp(window.SKINCARE_SERVER_URL+'?azione=catalogo&q=catalogo')).catalogo||await (await fetch('prodotti-it.json?v='+Date.now(),{cache:'no-store'})).json();const parole=q.toLowerCase().split(/\s+/);
@@ -223,7 +222,7 @@ async function cercaProdotto(){const q=document.getElementById('cerca').value.tr
    const parole=q.toLowerCase().split(/\s+/);
    cat.filter(x=>{const t=(x.marca+' '+x.nome).toLowerCase().replace(/[^a-z0-9 ]/g,'');return parole.filter(w=>t.includes(w.replace(/[^a-z0-9]/g,''))).length>=Math.ceil(parole.length*0.6)}).forEach(x=>risultatiRicerca.unshift({product_name:x.nome,brands:x.marca,ingredients_text:x.attivi,categories_tags:[x.tipo],_curato:x}));
   }catch(e){}
-  if(!risultatiRicerca.length){box.innerHTML='<div class="warn">Nessun prezzo immediato dai negozi leggibili. Pino sta verificando attivi e prezzi ufficiali: resta su questa pagina, il riquadro verde compare appena finisce.</div><div class="prod"><b>'+esc(q)+'</b><div class="meta">Aggiungilo comunque con questo nome</div><div class="row"><button class="small" onclick="aggiungiNome(\''+q.replace(/'/g,'')+'\')">＋ Aggiungi ai miei prodotti</button></div></div>';return}
+  if(!risultatiRicerca.length){box.innerHTML='<div class="warn">Nessun risultato immediato. Prova con marca e nome completo.</div><div class="prod"><b>'+esc(q)+'</b><div class="meta">Aggiungilo comunque con questo nome</div><div class="row"><button class="small" onclick="aggiungiNome(\''+q.replace(/'/g,'')+'\')">＋ Aggiungi ai miei prodotti</button></div></div>';return}
   box.innerHTML=risultatiRicerca.map((x,i)=>{const tipo=tipoDa(x.categories_tags||[],x.product_name);const att=attiviDa(x.ingredients_text);
    return `<div class="prod">${x.image_front_small_url?`<img src="${esc(x.image_front_small_url)}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;float:right">`:''}<b>${esc(x.brands)} ${esc(x.product_name)}</b><div class="meta">${tipo}${att?' · '+esc(att):''}</div>${x._curato?`<p style="font-size:13px;color:var(--muted)">${esc(x._curato.note)} <a target="_blank" href="${esc(x._curato.fonte)}">Fonte</a></p>`:''}${x._curato?'':linkPrezzi({marca:x.brands||'',nome:x.product_name})}<div class="row"><button class="small" onclick="aggiungiRisultato(${i})">＋ Aggiungi ai miei prodotti</button></div></div>`}).join('');
  }catch(e){box.innerHTML='<div class="warn">Ricerca non riuscita: controlla la connessione e riprova.</div>'}}
@@ -232,6 +231,6 @@ function aggiungiRisultato(i){const x=risultatiRicerca[i];if(!x)return;
  prodotti.push({id:Date.now(),nome:x.product_name,marca:x.brands||'',tipo,attivi:attiviDa(x.ingredients_text),quando:x._curato?x._curato.quando:(tipo==='Protezione solare'?'mattina':'entrambi'),prezzo:x._curato?x._curato.prezzo:'',note:x._curato?x._curato.note:'Trovato online automaticamente'});
  salva();render();alert('Aggiunto: '+(x.brands||'')+' '+x.product_name)}
 
-render();mostraCoda();controllaCoda();
+render();localStorage.removeItem('skincareCoda');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
