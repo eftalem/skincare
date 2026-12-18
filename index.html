@@ -30,7 +30,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 6.5 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 6.6 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -94,7 +94,6 @@ function utilita(p,quando){const ids=routineSel[quando]||[];const lista=prodotti
 function conflittiTra(p,lista){const A=attivi(p);for(const x of lista){const B=attivi(x);
  for(const r of regole){if((r.a.some(k=>A.includes(k))&&r.b.some(k=>B.includes(k)))||(r.a.some(k=>B.includes(k))&&r.b.some(k=>A.includes(k))))return'conflitto con '+x.nome+': '+r.msg}}return''}
 function chiediVerifica(nome){if(!window.SKINCARE_SERVER_URL){alert('Server non collegato');return}
- jsonp(window.SKINCARE_SERVER_URL+'?azione=verifica&q='+encodeURIComponent(nome))
  .then(()=>alert('Richiesta inviata: Pino verificherà principi attivi e prezzi (ufficiale, Notino, Douglas, Sephora) di '+nome+' e aggiornerà il catalogo dell\'app.'))
  .catch(()=>alert('Invio non riuscito, riprova'))}
 function aggiungiARoutine(id,quando){if(!routineSel[quando].includes(id))routineSel[quando].push(id);salvaRoutine();momentoCorrente=quando;render()}
@@ -158,26 +157,7 @@ function esporta(){const a=document.createElement('a');a.href=URL.createObjectUR
 function importa(e){const f=e.target.files[0];if(!f)return;f.text().then(t=>{const dati=JSON.parse(t);if(Array.isArray(dati)){prodotti=dati;salva();render();alert('Catalogo importato: '+prodotti.length+' prodotti')}}).catch(()=>alert('File non valido'))}
 // Ricerca automatica prodotto online (Open Beauty Facts, database pubblico gratuito)
 let risultatiRicerca=[];
-let verificatiPronti={};
-let codaVerifiche=JSON.parse(localStorage.getItem('skincareCoda')||'[]');
-function mostraCoda(){const el=document.getElementById('coda');if(!el)return;
- el.innerHTML=codaVerifiche.length?'<div class="card" style="margin:10px 0"><b>⏳ Verifiche in corso ('+codaVerifiche.length+')</b>'+codaVerifiche.map(q=>'<div class="meta" style="text-transform:none;font-size:13px">• '+esc(q)+' — Pino sta cercando attivi e prezzi ufficiali</div>').join('')+'<div class="meta" style="text-transform:none">Puoi cercare altri prodotti intanto: quando una verifica finisce, compare qui sotto e resta nel catalogo.</div></div>':''}
-function aggiungiVerificato(q){const x=verificatiPronti[q];if(!x)return;
- prodotti.push({id:Date.now(),nome:x.nome,marca:x.marca,tipo:x.tipo||'Altro',attivi:x.attivi||'',quando:x.quando||'entrambi',prezzo:x.prezzo||'',note:x.note||''});
- salva();render();alert('Aggiunto ai tuoi prodotti: '+x.marca+' '+x.nome+'. Ora mettilo in routine col + in Mattina o Sera.')}
-function mettiInCoda(q){if(!codaVerifiche.includes(q)){codaVerifiche.push(q);localStorage.setItem('skincareCoda',JSON.stringify(codaVerifiche))}mostraCoda()}
-async function controllaCoda(){if(!codaVerifiche.length||!window.SKINCARE_SERVER_URL)return;
- try{const cat=(await jsonp(window.SKINCARE_SERVER_URL+'?azione=catalogo&q=catalogo')).catalogo||[];
-  const fatte=[];
-  codaVerifiche.forEach(q=>{const parole=q.toLowerCase().split(/\s+/);
-   const trovato=cat.find(x=>{const tt=(x.marca+' '+x.nome).toLowerCase();return parole.filter(w=>tt.includes(w)).length>=Math.ceil(parole.length*0.6)});
-   if(trovato)fatte.push({q,trovato})});
-  if(fatte.length){codaVerifiche=codaVerifiche.filter(q=>!fatte.some(f=>f.q===q));
-   localStorage.setItem('skincareCoda',JSON.stringify(codaVerifiche));mostraCoda();
-   const box=document.getElementById('risultati');
-   fatte.forEach(f=>{verificatiPronti[f.q]=f.trovato;box.insertAdjacentHTML('afterbegin','<div class="ok">✅ Verificato da Pino: <b>'+esc(f.trovato.marca)+' '+esc(f.trovato.nome)+'</b><br>Attivi: '+esc(f.trovato.attivi)+'<br>'+esc(f.trovato.note)+'<div class="row"><button class="small" onclick="aggiungiVerificato(\''+f.q.replace(/'/g,'')+'\')">＋ Aggiungi ai miei prodotti</button></div></div>')})}
- }catch(e){}}
-setInterval(controllaCoda,30000);
+
 let risultatiWeb=[];
 function jsonp(url){return new Promise((res,rej)=>{const nome='cb'+Date.now();const sc=document.createElement('script');
  window[nome]=d=>{delete window[nome];sc.remove();res(d)};sc.onerror=()=>{delete window[nome];sc.remove();rej(new Error('server'))};
@@ -205,14 +185,13 @@ function attiviDa(ing){const t=(ing||'').toLowerCase();const mappa=[['niacinamid
 async function cercaProdotto(){const q=document.getElementById('cerca').value.trim();const box=document.getElementById('risultati');
  if(!q){alert('Scrivi il nome del prodotto');return}
  box.innerHTML='<p style="color:var(--muted)">Cerco sul sito ufficiale e nei negozi…</p>';
-   mettiInCoda(q)}
  if(window.SKINCARE_SERVER_URL){try{const dati=await jsonp(window.SKINCARE_SERVER_URL+'?q='+encodeURIComponent(q));
    if(dati.risultati&&dati.risultati.length){risultatiWeb=dati.risultati;
     try{const cat=(await jsonp(window.SKINCARE_SERVER_URL+'?azione=catalogo&q=catalogo')).catalogo||await (await fetch('prodotti-it.json?v='+Date.now(),{cache:'no-store'})).json();const parole=q.toLowerCase().split(/\s+/);
      cat.filter(x=>{const t=(x.marca+' '+x.nome).toLowerCase().replace(/[^a-z0-9 ]/g,'');return parole.filter(w=>t.includes(w.replace(/[^a-z0-9]/g,''))).length>=Math.ceil(parole.length*0.6)}).forEach(x=>{
       if(!risultatiWeb.some(r=>r.ufficiale))risultatiWeb.unshift({titolo:x.marca+' '+x.nome,url:x.fonte,sito:'sito ufficiale '+x.marca,ufficiale:true,prezzo:parseFloat(x.prezzo.replace(',','.')),ingredienti:x.attivi})});
     }catch(e){}
-    box.innerHTML='<p style="color:var(--muted);font-size:13px">Risultati immediati dal web. Pino sta verificando attivi e prezzi anche su ufficiale, Notino, Douglas e Sephora: tra qualche minuto ricarica la ricerca.</p>'+dati.risultati.map((r,i)=>`<div class="prod">${r.immagine&&!/star|logo|default|placeholder/i.test(r.immagine)?`<img src="${esc(r.immagine)}" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:12px;float:right;margin:0 0 8px 10px;background:#fff">`:''}<b>${r.ufficiale?'⭐ Sito ufficiale · ':''}${esc(r.sito)}</b><div style="font-size:14px;margin:4px 0">${esc(r.titolo)}</div><div class="meta">${r.ml?esc(r.ml)+' · ':''}${r.prezzo?'€ '+r.prezzo.toFixed(2).replace('.',','):'prezzo da vedere sulla pagina'}</div><div class="links"><a target="_blank" href="${esc(r.url)}">Apri pagina</a></div><div class="row"><button class="small" onclick="aggiungiWeb(${i},'${q.replace(/'/g,"")}')">＋ Aggiungi ai miei prodotti</button></div></div>`).join('');return}
+    box.innerHTML='<p style="color:var(--muted);font-size:13px">Risultati immediati: ufficiale, Notino e negozi leggibili.</p>'+dati.risultati.map((r,i)=>`<div class="prod">${r.immagine&&!/star|logo|default|placeholder/i.test(r.immagine)?`<img src="${esc(r.immagine)}" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:12px;float:right;margin:0 0 8px 10px;background:#fff">`:''}<b>${r.ufficiale?'⭐ Sito ufficiale · ':''}${esc(r.sito)}</b><div style="font-size:14px;margin:4px 0">${esc(r.titolo)}</div><div class="meta">${r.ml?esc(r.ml)+' · ':''}${r.prezzo?'€ '+r.prezzo.toFixed(2).replace('.',','):'prezzo da vedere sulla pagina'}</div><div class="links"><a target="_blank" href="${esc(r.url)}">Apri pagina</a></div><div class="row"><button class="small" onclick="aggiungiWeb(${i},'${q.replace(/'/g,"")}')">＋ Aggiungi ai miei prodotti</button></div></div>`).join('');return}
   }catch(e){}}
  try{const url='https://world.openbeautyfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=12&fields=product_name,brands,ingredients_text,image_front_small_url,categories_tags';
   const r=await fetch(url);const dati=await r.json();
