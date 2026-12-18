@@ -25,7 +25,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 3.0 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 3.1 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Routine di oggi</h2>
 <div class="row"><button onclick="routine('mattina')">☀️ Mattina</button><button class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -136,6 +136,10 @@ async function cercaProdotto(){const q=document.getElementById('cerca').value.tr
  box.innerHTML='<p style="color:var(--muted)">Cerco sul sito ufficiale e nei negozi…</p>';
  if(window.SKINCARE_SERVER_URL){try{const dati=await jsonp(window.SKINCARE_SERVER_URL+'?q='+encodeURIComponent(q));
    if(dati.risultati&&dati.risultati.length){risultatiWeb=dati.risultati;
+    try{const cat=await (await fetch('prodotti-it.json')).json();const parole=q.toLowerCase().split(/\s+/);
+     cat.filter(x=>parole.every(w=>(x.marca+' '+x.nome).toLowerCase().includes(w))).forEach(x=>{
+      if(!risultatiWeb.some(r=>r.ufficiale))risultatiWeb.unshift({titolo:x.marca+' '+x.nome,url:x.fonte,sito:'sito ufficiale '+x.marca,ufficiale:true,prezzo:parseFloat(x.prezzo.replace(',','.')),ingredienti:x.attivi})});
+    }catch(e){}
     box.innerHTML='<p style="color:var(--muted);font-size:13px">Risultati dal web, sito ufficiale per primo, poi prezzi crescenti:</p>'+dati.risultati.map((r,i)=>`<div class="prod"><b>${r.ufficiale?'⭐ Sito ufficiale · ':''}${esc(r.sito)}</b><div style="font-size:14px;margin:4px 0">${esc(r.titolo)}</div><div class="meta">${r.prezzo?'€ '+r.prezzo.toFixed(2).replace('.',','):'prezzo da vedere sulla pagina'}${r.ingredienti?' · '+esc(r.ingredienti):''}</div><div class="links"><a target="_blank" href="${esc(r.url)}">Apri pagina</a></div><div class="row"><button class="small" onclick="aggiungiWeb(${i},'${q.replace(/'/g,"")}')">＋ Aggiungi ai miei prodotti</button></div></div>`).join('');return}
   }catch(e){}}
  try{const url='https://world.openbeautyfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=12&fields=product_name,brands,ingredients_text,image_front_small_url,categories_tags';
