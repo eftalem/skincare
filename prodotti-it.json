@@ -1,3 +1,22 @@
 [
- {"nome":"Luce Liquida","marca":"VeraLab","tipo":"Esfoliante","attivi":"acido salicilico 2%, niacinamide, acido ialuronico, aloe","quando":"sera","prezzo":"17,25","note":"Lozione viso esfoliante illuminante 100 ml. Prezzo visto sul sito ufficiale VeraLab (listino 23,00 €).","fonte":"https://veralab.it/it-it/am/miglior-esfoliante-viso"}
+ {
+  "nome": "Luce Liquida",
+  "marca": "VeraLab",
+  "tipo": "Esfoliante",
+  "attivi": "acido salicilico 2%, niacinamide, acido ialuronico, aloe",
+  "quando": "sera",
+  "prezzo": "17,25",
+  "note": "Lozione viso esfoliante illuminante 100 ml. Prezzo visto sul sito ufficiale VeraLab (listino 23,00 €).",
+  "fonte": "https://veralab.it/it-it/am/miglior-esfoliante-viso"
+ },
+ {
+  "nome": "Super Multi-Corrective Eye Zone Treatment",
+  "marca": "Kiehl's",
+  "tipo": "Contorno occhi",
+  "attivi": "niacinamide, peptidi di collagene, estratto di mirtillo, caffeina",
+  "quando": "entrambi",
+  "prezzo": "45,60",
+  "note": "Contorno occhi 14 ml (anche 28 ml). Prezzo visto su Kiehl's ufficiale IE: 14 ml 45,60 €, 28 ml 65,60 €.",
+  "fonte": "https://www.kiehls.ie/offers/super-multi-corrective-anti-aging-eye-cream/3605972683250.html"
+ }
 ]

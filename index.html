@@ -25,7 +25,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 3.4 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 3.5 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Routine di oggi</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -140,7 +140,7 @@ async function cercaProdotto(){const q=document.getElementById('cerca').value.tr
  if(window.SKINCARE_SERVER_URL){try{const dati=await jsonp(window.SKINCARE_SERVER_URL+'?q='+encodeURIComponent(q));
    if(dati.risultati&&dati.risultati.length){risultatiWeb=dati.risultati;
     try{const cat=await (await fetch('prodotti-it.json')).json();const parole=q.toLowerCase().split(/\s+/);
-     cat.filter(x=>parole.every(w=>(x.marca+' '+x.nome).toLowerCase().includes(w))).forEach(x=>{
+     cat.filter(x=>{const t=(x.marca+' '+x.nome).toLowerCase().replace(/[^a-z0-9 ]/g,'');return parole.filter(w=>t.includes(w.replace(/[^a-z0-9]/g,''))).length>=Math.ceil(parole.length*0.6)}).forEach(x=>{
       if(!risultatiWeb.some(r=>r.ufficiale))risultatiWeb.unshift({titolo:x.marca+' '+x.nome,url:x.fonte,sito:'sito ufficiale '+x.marca,ufficiale:true,prezzo:parseFloat(x.prezzo.replace(',','.')),ingredienti:x.attivi})});
     }catch(e){}
     box.innerHTML='<p style="color:var(--muted);font-size:13px">Risultati dal web, sito ufficiale per primo, poi prezzi crescenti:</p>'+dati.risultati.map((r,i)=>`<div class="prod"><b>${r.ufficiale?'⭐ Sito ufficiale · ':''}${esc(r.sito)}</b><div style="font-size:14px;margin:4px 0">${esc(r.titolo)}</div><div class="meta">${r.ml?esc(r.ml)+' · ':''}${r.prezzo?'€ '+r.prezzo.toFixed(2).replace('.',','):'prezzo da vedere sulla pagina'}</div><div class="links"><a target="_blank" href="${esc(r.url)}">Apri pagina</a></div><div class="row"><button class="small" onclick="aggiungiWeb(${i},'${q.replace(/'/g,"")}')">＋ Aggiungi ai miei prodotti</button></div></div>`).join('');return}
@@ -151,7 +151,7 @@ async function cercaProdotto(){const q=document.getElementById('cerca').value.tr
   // Catalogo italiano curato da Pino (marche non presenti nel database mondiale)
   try{const cat=await (await fetch('prodotti-it.json')).json();
    const parole=q.toLowerCase().split(/\s+/);
-   cat.filter(x=>parole.every(w=>(x.marca+' '+x.nome).toLowerCase().includes(w))).forEach(x=>risultatiRicerca.unshift({product_name:x.nome,brands:x.marca,ingredients_text:x.attivi,categories_tags:[x.tipo],_curato:x}));
+   cat.filter(x=>{const t=(x.marca+' '+x.nome).toLowerCase().replace(/[^a-z0-9 ]/g,'');return parole.filter(w=>t.includes(w.replace(/[^a-z0-9]/g,''))).length>=Math.ceil(parole.length*0.6)}).forEach(x=>risultatiRicerca.unshift({product_name:x.nome,brands:x.marca,ingredients_text:x.attivi,categories_tags:[x.tipo],_curato:x}));
   }catch(e){}
   if(!risultatiRicerca.length){box.innerHTML='<div class="warn">Non trovato nel catalogo online. Controlla il nome oppure aggiungilo a mano qui sotto: poi dimmelo in chat e lo inserisco nel catalogo italiano dell\'app.</div>';return}
   box.innerHTML=risultatiRicerca.map((x,i)=>{const tipo=tipoDa(x.categories_tags||[],x.product_name);const att=attiviDa(x.ingredients_text);
