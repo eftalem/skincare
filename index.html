@@ -25,9 +25,9 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.0 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.1 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
-<section class="screen active" id="screen-oggi"><div class="card"><h2>Routine di oggi</h2>
+<section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
 <div id="routine"></div><div id="picker"></div></div>
 <div class="card"><h2>Controllo combinazioni</h2><div id="conflitti"></div></div>
@@ -55,7 +55,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 <section class="screen" id="screen-prezzi"><div class="card"><h2>Prezzi e riacquisti</h2><div id="prezzi"></div></div></section>
 </main>
 <nav>
-<button class="active" onclick="vai('oggi',this)"><span>☀️</span>Oggi</button>
+<button class="active" onclick="vai('oggi',this)"><span>☀️</span>Skincare Routine</button>
 <button onclick="vai('prodotti',this)"><span>🧴</span>Prodotti</button>
 <button onclick="vai('aggiungi',this)"><span>＋</span>Aggiungi</button>
 <button onclick="vai('prezzi',this)"><span>€</span>Prezzi</button>
