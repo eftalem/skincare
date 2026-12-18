@@ -25,7 +25,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 1.0 · dati salvati sul telefono</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 2.0 · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Routine di oggi</h2>
 <div class="row"><button onclick="routine('mattina')">☀️ Mattina</button><button class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -33,9 +33,14 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 <div class="card"><h2>Controllo combinazioni</h2><div id="conflitti"></div></div>
 <div class="card"><h2>Ti manca qualcosa?</h2><div id="mancanze"></div></div></section>
 
-<section class="screen" id="screen-prodotti"><div class="card"><h2>I tuoi prodotti</h2><div id="lista"></div></div></section>
+<section class="screen" id="screen-prodotti"><div class="card"><h2>I tuoi prodotti</h2><div id="lista"></div><div class="row"><button class="ghost small" onclick="esporta()">⬇️ Esporta catalogo</button><label class="ghost small" style="border:1px solid var(--line);border-radius:999px;padding:8px 11px;cursor:pointer">⬆️ Importa<input type="file" accept=".json" style="display:none" onchange="importa(event)"></label></div><p style="color:var(--muted);font-size:12px">Salvataggio rinforzato sul telefono più esportazione di sicurezza.</p></div></section>
 
-<section class="screen" id="screen-aggiungi"><div class="card"><h2>Aggiungi prodotto</h2>
+<section class="screen" id="screen-aggiungi"><div class="card"><h2>Cerca e aggiungi</h2>
+<p style="color:var(--muted);font-size:14px;line-height:1.45">Scrivi solo il nome: l'app cerca il prodotto online, compila marca, tipo e ingredienti e tu tocchi <b>Aggiungi</b>.</p>
+<label>Nome del prodotto</label><input id="cerca" placeholder="Es. CeraVe Foaming Cleanser" onkeydown="if(event.key==='Enter')cercaProdotto()">
+<div class="row"><button onclick="cercaProdotto()">🔎 Cerca online</button></div>
+<div id="risultati"></div></div>
+<div class="card"><h2>Oppure aggiungi a mano</h2>
 <label>Nome prodotto</label><input id="nome" placeholder="Es. CeraVe Detergente Idratante">
 <label>Marca</label><input id="marca" placeholder="Es. CeraVe">
 <label>Tipo</label><select id="tipo"><option>Detergente</option><option>Tonico</option><option>Siero</option><option>Crema idratante</option><option>Protezione solare</option><option>Esfoliante</option><option>Maschera</option><option>Contorno occhi</option><option>Trattamento mirato</option><option>Altro</option></select>
@@ -57,7 +62,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 </nav>
 <script>
 let prodotti=JSON.parse(localStorage.getItem('skincareProdotti')||'[]');
-const salva=()=>localStorage.setItem('skincareProdotti',JSON.stringify(prodotti));
+let salva=()=>localStorage.setItem('skincareProdotti',JSON.stringify(prodotti));
 const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const attivi=p=>(p.attivi||'').toLowerCase();
 function vai(id,btn){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));document.getElementById('screen-'+id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');window.scrollTo(0,0);render()}
@@ -92,6 +97,44 @@ function render(){
  document.getElementById('prezzi').innerHTML=prodotti.length?prodotti.map(p=>`<div class="prod"><b>${esc(p.marca)} ${esc(p.nome)}</b><div class="meta">${p.prezzo?'Prezzo noto € '+esc(p.prezzo):'Prezzo non inserito'}</div>${linkPrezzi(p)}</div>`).join(''):'<p style="color:var(--muted)">Aggiungi prodotti per vedere qui i link ai prezzi.</p>';
  routine(new Date().getHours()<15?'mattina':'sera');
 }
+
+// Salvataggio rinforzato: localStorage + IndexedDB
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('skincare-db',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbSet(v){try{const db=await idb();db.transaction('kv','readwrite').objectStore('kv').put(v,'prodotti')}catch(e){}}
+async function idbGet(){try{const db=await idb();return await new Promise(res=>{const q=db.transaction('kv').objectStore('kv').get('prodotti');q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])})}catch(e){return[]}}
+const salvaOrig=salva; salva=function(){salvaOrig();idbSet(prodotti)};
+idbGet().then(altri=>{if(Array.isArray(altri)&&altri.length){const ids=new Set(prodotti.map(p=>p.id));let cambiato=false;altri.forEach(p=>{if(!ids.has(p.id)){prodotti.push(p);cambiato=true}});if(cambiato){salvaOrig();render()}}});
+function esporta(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(prodotti,null,2)],{type:'application/json'}));a.download='catalogo-skincare.json';a.click()}
+function importa(e){const f=e.target.files[0];if(!f)return;f.text().then(t=>{const dati=JSON.parse(t);if(Array.isArray(dati)){prodotti=dati;salva();render();alert('Catalogo importato: '+prodotti.length+' prodotti')}}).catch(()=>alert('File non valido'))}
+// Ricerca automatica prodotto online (Open Beauty Facts, database pubblico gratuito)
+let risultatiRicerca=[];
+function tipoDa(categorie,nome){const t=(categorie.join(' ')+' '+nome).toLowerCase();
+ if(/sunscreen|spf|protezione solare|sun/.test(t))return'Protezione solare';
+ if(/cleanser|detergente|foam|gel nettoyant|micellar/.test(t))return'Detergente';
+ if(/toner|tonico|essence/.test(t))return'Tonico';
+ if(/exfoliat|esfoliante|peeling|scrub/.test(t))return'Esfoliante';
+ if(/mask|maschera/.test(t))return'Maschera';
+ if(/eye|contorno occhi/.test(t))return'Contorno occhi';
+ if(/serum|siero/.test(t))return'Siero';
+ if(/moistur|cream|crema|lotion|balm/.test(t))return'Crema idratante';
+ return'Altro'}
+function attiviDa(ing){const t=(ing||'').toLowerCase();const mappa=[['niacinamide','niacinamide'],['hyaluronic','acido ialuronico'],['retinol','retinolo'],['retinal','retinal'],['ascorbic','vitamina C'],['salicylic','acido salicilico'],['glycolic','acido glicolico'],['benzoyl peroxide','perossido di benzoile'],['ceramide','ceramidi'],['panthenol','pantenolo'],['squalane','squalano'],['azelaic','acido azelaico'],['peptide','peptidi']];
+ return mappa.filter(([k])=>t.includes(k)).map(([,v])=>v).join(', ')}
+async function cercaProdotto(){const q=document.getElementById('cerca').value.trim();const box=document.getElementById('risultati');
+ if(!q){alert('Scrivi il nome del prodotto');return}
+ box.innerHTML='<p style="color:var(--muted)">Cerco online…</p>';
+ try{const url='https://world.openbeautyfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=12&fields=product_name,brands,ingredients_text,image_front_small_url,categories_tags';
+  const r=await fetch(url);const dati=await r.json();
+  const visti=new Set();risultatiRicerca=(dati.products||[]).filter(x=>x.product_name).filter(x=>{const k=(x.brands+'|'+x.product_name).toLowerCase();if(visti.has(k))return false;visti.add(k);return true}).slice(0,6);
+  if(!risultatiRicerca.length){box.innerHTML='<div class="warn">Non trovato online con questo nome. Prova con marca + nome in inglese, oppure aggiungilo a mano qui sotto.</div>';return}
+  box.innerHTML=risultatiRicerca.map((x,i)=>{const tipo=tipoDa(x.categories_tags||[],x.product_name);const att=attiviDa(x.ingredients_text);
+   return `<div class="prod">${x.image_front_small_url?`<img src="${esc(x.image_front_small_url)}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;float:right">`:''}<b>${esc(x.brands)} ${esc(x.product_name)}</b><div class="meta">${tipo}${att?' · '+esc(att):''}</div>${linkPrezzi({marca:x.brands||'',nome:x.product_name})}<div class="row"><button class="small" onclick="aggiungiRisultato(${i})">＋ Aggiungi ai miei prodotti</button></div></div>`}).join('');
+ }catch(e){box.innerHTML='<div class="warn">Ricerca non riuscita: controlla la connessione e riprova.</div>'}}
+function aggiungiRisultato(i){const x=risultatiRicerca[i];if(!x)return;
+ const tipo=tipoDa(x.categories_tags||[],x.product_name);
+ prodotti.push({id:Date.now(),nome:x.product_name,marca:x.brands||'',tipo,attivi:attiviDa(x.ingredients_text),quando:tipo==='Protezione solare'?'mattina':'entrambi',prezzo:'',note:'Trovato online automaticamente'});
+ salva();render();alert('Aggiunto: '+(x.brands||'')+' '+x.product_name)}
+
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
