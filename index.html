@@ -25,7 +25,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.7 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.8 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -181,7 +181,7 @@ async function cercaProdotto(){const q=document.getElementById('cerca').value.tr
  if(window.SKINCARE_SERVER_URL)jsonp(window.SKINCARE_SERVER_URL+'?azione=verifica&q='+encodeURIComponent(q)).catch(()=>{});
  if(window.SKINCARE_SERVER_URL){try{const dati=await jsonp(window.SKINCARE_SERVER_URL+'?q='+encodeURIComponent(q));
    if(dati.risultati&&dati.risultati.length){risultatiWeb=dati.risultati;
-    try{const cat=await (await fetch('prodotti-it.json?v='+Date.now(),{cache:'no-store'})).json();const parole=q.toLowerCase().split(/\s+/);
+    try{const cat=(await jsonp(window.SKINCARE_SERVER_URL+'?azione=catalogo')).catalogo||await (await fetch('prodotti-it.json?v='+Date.now(),{cache:'no-store'})).json();const parole=q.toLowerCase().split(/\s+/);
      cat.filter(x=>{const t=(x.marca+' '+x.nome).toLowerCase().replace(/[^a-z0-9 ]/g,'');return parole.filter(w=>t.includes(w.replace(/[^a-z0-9]/g,''))).length>=Math.ceil(parole.length*0.6)}).forEach(x=>{
       if(!risultatiWeb.some(r=>r.ufficiale))risultatiWeb.unshift({titolo:x.marca+' '+x.nome,url:x.fonte,sito:'sito ufficiale '+x.marca,ufficiale:true,prezzo:parseFloat(x.prezzo.replace(',','.')),ingredienti:x.attivi})});
     }catch(e){}
@@ -191,7 +191,7 @@ async function cercaProdotto(){const q=document.getElementById('cerca').value.tr
   const r=await fetch(url);const dati=await r.json();
   const visti=new Set();risultatiRicerca=(dati.products||[]).filter(x=>x.product_name).filter(x=>{const k=(x.brands+'|'+x.product_name).toLowerCase();if(visti.has(k))return false;visti.add(k);return true}).slice(0,6);
   // Catalogo italiano curato da Pino (marche non presenti nel database mondiale)
-  try{const cat=await (await fetch('prodotti-it.json?v='+Date.now(),{cache:'no-store'})).json();
+  try{const cat=(await jsonp(window.SKINCARE_SERVER_URL+'?azione=catalogo')).catalogo||await (await fetch('prodotti-it.json?v='+Date.now(),{cache:'no-store'})).json();
    const parole=q.toLowerCase().split(/\s+/);
    cat.filter(x=>{const t=(x.marca+' '+x.nome).toLowerCase().replace(/[^a-z0-9 ]/g,'');return parole.filter(w=>t.includes(w.replace(/[^a-z0-9]/g,''))).length>=Math.ceil(parole.length*0.6)}).forEach(x=>risultatiRicerca.unshift({product_name:x.nome,brands:x.marca,ingredients_text:x.attivi,categories_tags:[x.tipo],_curato:x}));
   }catch(e){}
