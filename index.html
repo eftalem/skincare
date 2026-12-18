@@ -30,7 +30,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 7.1 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 7.2 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -170,14 +170,20 @@ function aggiungiWeb(i,q){const r=risultatiWeb[i];if(!r)return;
  salva();render();alert('Salvato nei tuoi prodotti. Non è entrato in routine: aggiungilo tu con il + in Mattina o Sera.')}
 
 function tipoDa(categorie,nome){const t=(categorie.join(' ')+' '+nome).toLowerCase();
- if(/sunscreen|spf|protezione solare|sun/.test(t))return'Protezione solare';
- if(/cleanser|detergente|foam|gel nettoyant|micellar/.test(t))return'Detergente';
- if(/toner|tonico|essence/.test(t))return'Tonico';
- if(/exfoliat|esfoliante|peeling|scrub|luce liquida|acido salicilico|acido glicolico/.test(t))return'Esfoliante';
+ if(/sunscreen|spf|protezione solare|anthelios|sun cream|crema solare/.test(t))return'Protezione solare';
+ if(/eye|contorno occhi|avocado creamy/.test(t))return'Contorno occhi';
+ if(/cleanser|detergente|foam|spumone|mousse detergente|gel nettoyant|micellar|schiuma/.test(t))return'Detergente';
+ if(/toner|tonico|essence|lozione tonica/.test(t))return'Tonico';
+ if(/exfoliat|esfoliante|peeling|scrub|luce liquida|acido salicilico|acido glicolico|milk-peel/.test(t))return'Esfoliante';
  if(/mask|maschera/.test(t))return'Maschera';
- if(/eye|contorno occhi/.test(t))return'Contorno occhi';
- if(/serum|siero|concentrate|oil|olio/.test(t))return'Siero';
- if(/moistur|cream|crema|lotion|balm/.test(t))return'Crema idratante';
+ if(/serum|siero|concentrate|concentrato|elixir|ampoule|booster|midnight recovery|oil|olio|drops|gocce/.test(t))return'Siero / olio viso';
+ if(/moistur|cream|crema|lotion|balm|cloud cream|ultra facial/.test(t))return'Crema idratante';
+ if(/shampoo|balsamo|conditioner|capelli/.test(t))return'Capelli';
+ if(/fondotinta|foundation|makeup|mascara|rossetto|lipstick/.test(t))return'Makeup';
+ if(/profumo|eau de|parfum|toilette/.test(t))return'Profumo';
+ if(/mani|hand/.test(t))return'Crema mani';
+ if(/piedi|foot/.test(t))return'Crema piedi';
+ if(/corpo|body/.test(t))return'Corpo';
  return'Altro'}
 function attiviDa(ing){const t=(ing||'').toLowerCase();const mappa=[['niacinamide','niacinamide'],['hyaluronic','acido ialuronico'],['retinol','retinolo'],['retinal','retinal'],['ascorbic','vitamina C'],['salicylic','acido salicilico'],['glycolic','acido glicolico'],['benzoyl peroxide','perossido di benzoile'],['ceramide','ceramidi'],['panthenol','pantenolo'],['squalane','squalano'],['azelaic','acido azelaico'],['peptide','peptidi'],['salicilico','acido salicilico'],['glicolico','acido glicolico'],['mandelico','acido mandelico'],['lattico','acido lattico'],['ialuronico','acido ialuronico'],['capryloyl','LHA'],['luce liquida','acido salicilico'],['midnight recovery','squalano'],['vitamina c','vitamina C'],['niacinamide','niacinamide']];
  return [...new Set(mappa.filter(([k])=>t.includes(k)).map(([,v])=>v))].join(', ')}
