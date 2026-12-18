@@ -38,5 +38,25 @@
   "prezzo": "44,99",
   "note": "Olio viso notte 30 ml, verificato da Pino il 18/12/2026: Douglas 44,99 € con codice DICEMBRE (59,99 € senza), Kiehl's ufficiale 47,20 € (listino 59,00 €), Sephora 59,00 €. Notino e Trovaprezzi non verificabili (blocco anti-bot). Sera: 2-3 gocce dopo la detersione, da solo o prima della crema.",
   "fonte": "https://www.kiehls.it/skincare-viso/olio-viso/midnight-recovery-concentrate/819.html?dwvar_819_size=1.0%20fl.%20oz.%20-%2030%20ml"
+ },
+ {
+  "nome": "Madagascar Centella Tone Brightening Boosting Toner 210 ml",
+  "marca": "SKIN1004",
+  "tipo": "Tonico",
+  "attivi": "centella asiatica, niacinamide, madecassoside, pantenolo, allantoina, PHA (gluconolattone), derivato vitamina C",
+  "quando": "entrambi",
+  "prezzo": "22,99",
+  "note": "Tonico viso illuminante 210 ml, verificato da Pino il 18/12/2026: Douglas 22,99 € (consigliato 25,90 €), sito ufficiale SKIN1004 18,00 $ (listino 20,00 $), Sephora non lo ha, Notino e Trovaprezzi non verificabili (blocco anti-bot). Mattina e sera dopo la detersione. Nome cercato troncato (\"Madagascar Centella Tone\"): identificato come il Boosting Toner della linea Tone Brightening.",
+  "fonte": "https://www.douglas.it/it/p/5011785144"
+ },
+ {
+  "nome": "Midnight Recovery Omega Rich Cloud Cream 50 ml",
+  "marca": "Kiehl's",
+  "tipo": "Crema",
+  "attivi": "complesso Omega 3-6-9, squalano, niacinamide, burro di karité, lavanda, enotera",
+  "quando": "sera",
+  "prezzo": "59,99",
+  "note": "Crema notte viso 50 ml, verificata da Pino il 18/12/2026: Douglas 59,99 €, Sephora 60,00 €. Kiehl's ufficiale, Notino e Trovaprezzi non verificabili (blocco anti-bot). Sera, ultimo step dopo detersione ed eventuale siero.",
+  "fonte": "https://www.douglas.it/it/p/5010546000"
  }
 ]
