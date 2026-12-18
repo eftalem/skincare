@@ -25,7 +25,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.8 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.9 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -178,7 +178,15 @@ function attiviDa(ing){const t=(ing||'').toLowerCase();const mappa=[['niacinamid
 async function cercaProdotto(){const q=document.getElementById('cerca').value.trim();const box=document.getElementById('risultati');
  if(!q){alert('Scrivi il nome del prodotto');return}
  box.innerHTML='<p style="color:var(--muted)">Cerco sul sito ufficiale e nei negozi…</p>';
- if(window.SKINCARE_SERVER_URL)jsonp(window.SKINCARE_SERVER_URL+'?azione=verifica&q='+encodeURIComponent(q)).catch(()=>{});
+ if(window.SKINCARE_SERVER_URL){jsonp(window.SKINCARE_SERVER_URL+'?azione=verifica&q='+encodeURIComponent(q)).catch(()=>{});
+  let tentativi=0;const controllo=setInterval(async()=>{tentativi++;
+   try{const cat=(await jsonp(window.SKINCARE_SERVER_URL+'?azione=catalogo&q=catalogo')).catalogo||[];
+    const parole=q.toLowerCase().split(/\s+/);
+    const trovato=cat.find(x=>{const tt=(x.marca+' '+x.nome).toLowerCase();return parole.filter(w=>tt.includes(w)).length>=Math.ceil(parole.length*0.6)});
+    if(trovato){clearInterval(controllo);
+     box.insertAdjacentHTML('afterbegin','<div class="ok">✅ Verificato da Pino: <b>'+esc(trovato.marca)+' '+esc(trovato.nome)+'</b><br>Attivi: '+esc(trovato.attivi)+'<br>'+esc(trovato.note)+'</div>')}}
+   catch(e){}
+   if(tentativi>=20)clearInterval(controllo)},30000)}
  if(window.SKINCARE_SERVER_URL){try{const dati=await jsonp(window.SKINCARE_SERVER_URL+'?q='+encodeURIComponent(q));
    if(dati.risultati&&dati.risultati.length){risultatiWeb=dati.risultati;
     try{const cat=(await jsonp(window.SKINCARE_SERVER_URL+'?azione=catalogo&q=catalogo')).catalogo||await (await fetch('prodotti-it.json?v='+Date.now(),{cache:'no-store'})).json();const parole=q.toLowerCase().split(/\s+/);
