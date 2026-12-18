@@ -30,7 +30,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 7.3 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 7.4 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -131,6 +131,9 @@ const regole=[
  {a:['acido glicolico','aha'],b:['acido salicilico','bha'],msg:'Due esfolianti acidi insieme aumentano il rischio di irritazione: uno alla volta, poche volte a settimana.'}];
 function conflittiHtml(lista){
  const esfolianti=lista.filter(p=>p.tipo==='Esfoliante'||/esfoliante|scrub|peeling|luce liquida/i.test(p.nome));
+ const tipi={};lista.forEach(p=>{tipi[p.tipo]=(tipi[p.tipo]||0)+1});
+ const doppioni=Object.keys(tipi).filter(k=>tipi[k]>1&&k!=='Altro');
+ if(doppioni.length)return doppioni.map(k=>'<div class="warn">⚠️ Hai '+tipi[k]+' prodotti dello stesso tipo ('+esc(k)+') nella stessa routine: usane uno solo per volta, gli altri sono doppioni. Alternali in giorni diversi o togli quello che usi meno.</div>').join('');
  if(esfolianti.length>1)return '<div class="warn">⚠️ Hai '+esfolianti.length+' esfolianti nella stessa routine ('+esfolianti.map(p=>esc(p.nome)).join(', ')+'). Usarli la stessa sera può irritare: alternali in sere diverse.</div>';let out=[];
  for(let i=0;i<lista.length;i++)for(let j=i+1;j<lista.length;j++){const A=attivi(lista[i]),B=attivi(lista[j]);
   regole.forEach(r=>{if((r.a.some(x=>A.includes(x))&&r.b.some(x=>B.includes(x)))||(r.a.some(x=>B.includes(x))&&r.b.some(x=>A.includes(x))))out.push(`<b>${esc(lista[i].nome)}</b> + <b>${esc(lista[j].nome)}</b>: ${r.msg}`)})}
