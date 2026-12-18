@@ -30,7 +30,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 7.8 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 7.9 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -57,6 +57,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 <p style="color:var(--muted);font-size:13px;line-height:1.45">Dopo il salvataggio trovi sotto ogni prodotto i link per cercare il prezzo sul sito ufficiale e nei principali negozi. </p>
 </div></section>
 
+<section class="screen" id="screen-calendario"><div class="card"><h2>Calendario attivi</h2><p style="color:var(--muted)">Esfolianti e retinoidi non vanno usati la stessa sera: qui li alterno per te nella settimana, in base ai prodotti che hai in routine Sera.</p><div id="calendario"></div></div></section>
 <section class="screen" id="screen-pelle"><div class="card"><h2>La mia pelle</h2><p style="color:var(--muted)">Rispondi a queste domande: ti faccio l’identikit e poi, quando scegli un prodotto, ti dico se è adatto alla tua pelle.</p><div id="pelle"></div><div style="margin-top:16px"><h3>I tipi di pelle</h3>
 <p><b>Normale</b>: equilibrata, né lucida né secca, pori poco visibili.</p>
 <p><b>Secca</b>: tira dopo la detersione, a volte si desquama, ha bisogno di nutrimento.</p>
@@ -68,6 +69,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 <button class="active" onclick="vai('oggi',this)"><span>☀️</span>Skincare Routine</button>
 <button onclick="vai('prodotti',this)"><span>🧴</span>Prodotti</button>
 <button onclick="vai('aggiungi',this)"><span>＋</span>Aggiungi</button>
+<button onclick="vai('calendario',this)"><span>📅</span>Calendario</button>
 <button onclick="vai('pelle',this)"><span>🧑</span>La mia pelle</button>
 </nav>
 <script>
@@ -174,7 +176,19 @@ function adattoPelle(nome,attiviTesto){const tipo=tipoPelle();if(!tipo)return'';
  if(tipo==='Secca')return leggero&&!ricco?'⚠️ Pelle secca: potrebbe non idratare abbastanza, abbinalo a una crema ricca.':ricco||calmante?'✅ Adatto alla tua pelle secca: nutriente/calmante.':'✅ In genere adatto alla pelle secca.';
  if(tipo==='Mista')return ricco&&!leggero?'⚠️ Pelle mista: ricco, usalo più sulle guance che sulla zona T.':'✅ Adatto alla tua pelle mista.';
  return'✅ Adatto alla tua pelle normale.'}
-function render(){mostraPelle();prodotti.forEach(p=>{if(!p.tipo||p.tipo==='Altro')p.tipo=tipoDa([],(p.marca||'')+' '+p.nome)});
+function render(){mostraPelle();mostraCalendario();
+function mostraCalendario(){const el=document.getElementById('calendario');if(!el)return;
+ const sera=(routineSel.sera||[]).map(id=>prodotti.find(p=>p.id===id)).filter(Boolean);
+ const attivi=sera.filter(p=>p.tipo==='Esfoliante'||/retinolo|retinal|esfoliante|scrub|peeling|luce liquida|acido/i.test(p.nome+' '+(p.attivi||'')));
+ const base=sera.filter(p=>!attivi.includes(p));
+ const giorni=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
+ if(!attivi.length){el.innerHTML='<p style="color:var(--muted)">Non hai esfolianti o retinoidi in routine Sera. Aggiungili dalla Skincare Routine e qui vedrai come alternarli.</p>';return}
+ el.innerHTML=giorni.map((g,i)=>{
+  const attivo=(i%2===0)?attivi[Math.floor(i/2)%attivi.length]:null;
+  const passi=base.map(p=>esc(p.nome)).concat(attivo?[esc(attivo.nome)]:[]);
+  return '<div class="prod" style="border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:'+(attivo?'#fff8e6':'#fff')+'"><b>'+g+' sera</b><div class="meta">'+(attivo?'🌙 SERA ATTIVO':'🌙 SERA DI RIPOSO')+'</div>'+(passi.length?passi.map((n,j)=>'<div>'+(j+1)+'. '+n+'</div>').join(''):'<div style="color:var(--muted)">Solo detersione e idratazione</div>')+(attivo?'<p style="font-size:13px;color:var(--muted)">Un solo attivo forte questa sera. Domani sera riposo, così la pelle recupera.</p>':'<p style="font-size:13px;color:var(--muted)">Niente esfolianti o retinoidi: idratazione e recupero.</p>')+'</div>'}).join('')
+ +'<div class="ok">Regola semplice: attivo forte una sera sì e una no, mai due insieme. La mattina dopo, protezione solare.</div>'}
+prodotti.forEach(p=>{if(!p.tipo||p.tipo==='Altro')p.tipo=tipoDa([],(p.marca||'')+' '+p.nome)});
  const lista=document.getElementById('lista');
  lista.innerHTML=prodotti.length?prodotti.map(p=>`<div class="prod">${p.immagine?`<img src="${esc(p.immagine)}" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:10px;float:right;margin:0 0 8px 10px;background:#fff">`:''}<b>${esc(p.marca)} ${esc(p.nome)}</b><div class="meta">${esc(p.tipo)} ${p.prezzo?' · € '+esc(p.prezzo):''}</div>${p.attivi?`<span class="tag">${esc(p.attivi)}</span>`:''}${p.note?`<p style="color:var(--muted);font-size:13px">${esc(p.note.replace(/https?:\/\/\S+/g,'').replace(/·\s*$/,''))}</p>`:''}<span class="tag">${etichettaConsiglio(p)}</span><div class="row"><button class="small" onclick="aggiungiARoutine(${p.id},'mattina')">＋ Mattina</button><button class="small" onclick="aggiungiARoutine(${p.id},'sera')">＋ Sera</button><button class="ghost small" onclick="elimina(${p.id})">Elimina</button></div></div>`).join(''):'<p style="color:var(--muted)">Catalogo vuoto. Aggiungi il primo prodotto dalla scheda Aggiungi.</p>';
  document.getElementById('conflitti').innerHTML='<b>Mattina</b>'+conflittiHtml(prodotti.filter(p=>routineSel.mattina.includes(p.id)))+'<b>Sera</b>'+conflittiHtml(prodotti.filter(p=>routineSel.sera.includes(p.id)));
