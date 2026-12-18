@@ -25,7 +25,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.6 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.7 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -155,7 +155,7 @@ let risultatiWeb=[];
 function jsonp(url){return new Promise((res,rej)=>{const nome='cb'+Date.now();const sc=document.createElement('script');
  window[nome]=d=>{delete window[nome];sc.remove();res(d)};sc.onerror=()=>{delete window[nome];sc.remove();rej(new Error('server'))};
  sc.src=url+(url.includes('?')?'&':'?')+'callback='+nome;document.head.appendChild(sc);
- setTimeout(()=>rej(new Error('timeout')),25000)})}
+ setTimeout(()=>rej(new Error('timeout')),70000)})}
 function aggiungiNome(q){prodotti.push({id:Date.now(),nome:q,marca:'',tipo:tipoDa([],q),attivi:'',quando:'entrambi',prezzo:'',note:'Aggiunto per nome, da verificare'});salva();render();alert('Aggiunto ai tuoi prodotti')}
 function aggiungiWeb(i,q){const r=risultatiWeb[i];if(!r)return;
  const tipo=tipoDa([],q+' '+r.titolo);
