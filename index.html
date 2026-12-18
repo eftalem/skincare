@@ -25,7 +25,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.9 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 6.0 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -203,7 +203,7 @@ async function cercaProdotto(){const q=document.getElementById('cerca').value.tr
    const parole=q.toLowerCase().split(/\s+/);
    cat.filter(x=>{const t=(x.marca+' '+x.nome).toLowerCase().replace(/[^a-z0-9 ]/g,'');return parole.filter(w=>t.includes(w.replace(/[^a-z0-9]/g,''))).length>=Math.ceil(parole.length*0.6)}).forEach(x=>risultatiRicerca.unshift({product_name:x.nome,brands:x.marca,ingredients_text:x.attivi,categories_tags:[x.tipo],_curato:x}));
   }catch(e){}
-  if(!risultatiRicerca.length){box.innerHTML='<div class="warn">Non trovato online con questo nome.</div><div class="prod"><b>'+esc(q)+'</b><div class="meta">Aggiungilo comunque con questo nome</div><div class="row"><button class="small" onclick="aggiungiNome(\''+q.replace(/'/g,'')+'\')">＋ Aggiungi ai miei prodotti</button></div></div>';return}
+  if(!risultatiRicerca.length){box.innerHTML='<div class="warn">Nessun prezzo immediato dai negozi leggibili. Pino sta verificando attivi e prezzi ufficiali: resta su questa pagina, il riquadro verde compare appena finisce.</div><div class="prod"><b>'+esc(q)+'</b><div class="meta">Aggiungilo comunque con questo nome</div><div class="row"><button class="small" onclick="aggiungiNome(\''+q.replace(/'/g,'')+'\')">＋ Aggiungi ai miei prodotti</button></div></div>';return}
   box.innerHTML=risultatiRicerca.map((x,i)=>{const tipo=tipoDa(x.categories_tags||[],x.product_name);const att=attiviDa(x.ingredients_text);
    return `<div class="prod">${x.image_front_small_url?`<img src="${esc(x.image_front_small_url)}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;float:right">`:''}<b>${esc(x.brands)} ${esc(x.product_name)}</b><div class="meta">${tipo}${att?' · '+esc(att):''}</div>${x._curato?`<p style="font-size:13px;color:var(--muted)">${esc(x._curato.note)} <a target="_blank" href="${esc(x._curato.fonte)}">Fonte</a></p>`:''}${x._curato?'':linkPrezzi({marca:x.brands||'',nome:x.product_name})}<div class="row"><button class="small" onclick="aggiungiRisultato(${i})">＋ Aggiungi ai miei prodotti</button></div></div>`}).join('');
  }catch(e){box.innerHTML='<div class="warn">Ricerca non riuscita: controlla la connessione e riprova.</div>'}}
