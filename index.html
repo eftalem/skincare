@@ -25,7 +25,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 3.9 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 4.0 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Routine di oggi</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -92,7 +92,7 @@ function conflittiHtml(lista){let out=[];
  return out.length?out.map(x=>`<div class="warn">⚠️ ${x}</div>`).join(''):'<div class="ok">✅ Nessuna combinazione problematica rilevata tra i prodotti di questa routine.</div>'}
 function render(){
  const lista=document.getElementById('lista');
- lista.innerHTML=prodotti.length?prodotti.map(p=>`<div class="prod"><b>${esc(p.marca)} ${esc(p.nome)}</b><div class="meta">${esc(p.tipo)} · ${p.quando==='entrambi'?'mattina e sera':p.quando}${p.prezzo?' · € '+esc(p.prezzo):''}</div>${p.attivi?`<span class="tag">${esc(p.attivi)}</span>`:''}${p.note?`<p style="color:var(--muted);font-size:13px">${esc(p.note)}</p>`:''}${linkPrezzi(p)}<div class="row"><button class="ghost small" onclick="elimina(${p.id})">Elimina</button></div></div>`).join(''):'<p style="color:var(--muted)">Catalogo vuoto. Aggiungi il primo prodotto dalla scheda Aggiungi.</p>';
+ lista.innerHTML=prodotti.length?prodotti.map(p=>`<div class="prod">${p.immagine?`<img src="${esc(p.immagine)}" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:10px;float:right;margin:0 0 8px 10px;background:#fff">`:''}<b>${esc(p.marca)} ${esc(p.nome)}</b><div class="meta">${esc(p.tipo)} · ${p.quando==='entrambi'?'mattina e sera':p.quando}${p.prezzo?' · € '+esc(p.prezzo):''}</div>${p.attivi?`<span class="tag">${esc(p.attivi)}</span>`:''}${p.note?`<p style="color:var(--muted);font-size:13px">${esc(p.note)}</p>`:''}${linkPrezzi(p)}<div class="row"><button class="ghost small" onclick="elimina(${p.id})">Elimina</button></div></div>`).join(''):'<p style="color:var(--muted)">Catalogo vuoto. Aggiungi il primo prodotto dalla scheda Aggiungi.</p>';
  document.getElementById('conflitti').innerHTML=conflittiHtml(prodotti);
  const essenziali=['Detergente','Crema idratante','Protezione solare'];
  const mancanti=essenziali.filter(t=>!prodotti.some(p=>p.tipo===t));
@@ -120,7 +120,7 @@ function aggiungiNome(q){prodotti.push({id:Date.now(),nome:q,marca:'',tipo:tipoD
 function aggiungiWeb(i,q){const r=risultatiWeb[i];if(!r)return;
  const tipo=tipoDa([],q+' '+r.titolo);
  prodotti.push({id:Date.now(),nome:r.titolo||q,marca:'',tipo,attivi:'',quando:tipo==='Protezione solare'?'mattina':'entrambi',
-  prezzo:r.prezzo?r.prezzo.toFixed(2).replace('.',','):'',note:(r.ml?r.ml+' · ':'')+(r.ufficiale?'Sito ufficiale ':'')+r.sito+' · '+r.url});
+  prezzo:r.prezzo?r.prezzo.toFixed(2).replace('.',','):'',immagine:r.immagine||'',note:(r.ml?r.ml+' · ':'')+(r.ufficiale?'Sito ufficiale ':'')+r.sito+' · '+r.url});
  salva();render();alert('Aggiunto ai tuoi prodotti')}
 
 function tipoDa(categorie,nome){const t=(categorie.join(' ')+' '+nome).toLowerCase();
@@ -144,7 +144,7 @@ async function cercaProdotto(){const q=document.getElementById('cerca').value.tr
      cat.filter(x=>{const t=(x.marca+' '+x.nome).toLowerCase().replace(/[^a-z0-9 ]/g,'');return parole.filter(w=>t.includes(w.replace(/[^a-z0-9]/g,''))).length>=Math.ceil(parole.length*0.6)}).forEach(x=>{
       if(!risultatiWeb.some(r=>r.ufficiale))risultatiWeb.unshift({titolo:x.marca+' '+x.nome,url:x.fonte,sito:'sito ufficiale '+x.marca,ufficiale:true,prezzo:parseFloat(x.prezzo.replace(',','.')),ingredienti:x.attivi})});
     }catch(e){}
-    box.innerHTML='<p style="color:var(--muted);font-size:13px">Risultati dal web, sito ufficiale per primo, poi prezzi crescenti:</p>'+dati.risultati.map((r,i)=>`<div class="prod"><b>${r.ufficiale?'⭐ Sito ufficiale · ':''}${esc(r.sito)}</b><div style="font-size:14px;margin:4px 0">${esc(r.titolo)}</div><div class="meta">${r.ml?esc(r.ml)+' · ':''}${r.prezzo?'€ '+r.prezzo.toFixed(2).replace('.',','):'prezzo da vedere sulla pagina'}</div><div class="links"><a target="_blank" href="${esc(r.url)}">Apri pagina</a></div><div class="row"><button class="small" onclick="aggiungiWeb(${i},'${q.replace(/'/g,"")}')">＋ Aggiungi ai miei prodotti</button></div></div>`).join('');return}
+    box.innerHTML='<p style="color:var(--muted);font-size:13px">Risultati dal web, sito ufficiale per primo, poi prezzi crescenti:</p>'+dati.risultati.map((r,i)=>`<div class="prod">${r.immagine?`<img src="${esc(r.immagine)}" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:12px;float:right;margin:0 0 8px 10px;background:#fff">`:''}<b>${r.ufficiale?'⭐ Sito ufficiale · ':''}${esc(r.sito)}</b><div style="font-size:14px;margin:4px 0">${esc(r.titolo)}</div><div class="meta">${r.ml?esc(r.ml)+' · ':''}${r.prezzo?'€ '+r.prezzo.toFixed(2).replace('.',','):'prezzo da vedere sulla pagina'}</div><div class="links"><a target="_blank" href="${esc(r.url)}">Apri pagina</a></div><div class="row"><button class="small" onclick="aggiungiWeb(${i},'${q.replace(/'/g,"")}')">＋ Aggiungi ai miei prodotti</button></div></div>`).join('');return}
   }catch(e){}}
  try{const url='https://world.openbeautyfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=12&fields=product_name,brands,ingredients_text,image_front_small_url,categories_tags';
   const r=await fetch(url);const dati=await r.json();
