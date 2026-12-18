@@ -1,0 +1,97 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Skincare di Matteo</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icona-skincare.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Skincare"><meta name="theme-color" content="#f4efe6">
+<style>
+:root{--bg:#f4efe6;--card:#fffaf1;--ink:#211a12;--muted:#7a6f5f;--line:#e2d7c3;--accent:#8a5a2b;--red:#a31621;--green:#2e6b34;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,serif}
+main{max-width:430px;margin:0 auto;padding:calc(14px + var(--safe-top)) clamp(14px,4.5vw,18px) calc(92px + var(--safe-bottom))}
+h1{font-size:clamp(30px,8.5vw,38px);margin:0;letter-spacing:-.03em}.sub{color:var(--muted);font-style:italic;margin:6px 0 4px}.ver{font-family:Arial;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+h2{font-size:21px;margin:0 0 10px}label{font-family:Arial;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font:16px Georgia}
+button{border:0;border-radius:999px;padding:12px 16px;background:var(--ink);color:#fff;font:700 14px Arial;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}button.small{padding:8px 11px;font-size:12px}
+.prod{border-top:1px solid var(--line);padding:13px 0}.prod:first-of-type{border-top:0}.prod b{font-size:17px}.meta{font-family:Arial;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:3px 0}
+.tag{display:inline-block;background:#eee2cb;border-radius:999px;padding:3px 8px;font:700 10px Arial;margin:2px 3px 2px 0}
+.warn{background:#fbe9e7;border:1px solid #e5b4ae;color:#6d130d;border-radius:12px;padding:12px;margin:10px 0;font-size:14px;line-height:1.45}
+.ok{background:#e7f0e4;border:1px solid #b9d2b2;color:#234d28;border-radius:12px;padding:12px;margin:10px 0;font-size:14px;line-height:1.45}
+.step{display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.num{width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:700 13px Arial;flex:none}
+a{color:var(--accent);font-weight:700}.links a{display:inline-block;margin:4px 8px 0 0;font-family:Arial;font-size:12px}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(430px,100%);background:rgba(244,239,230,.95);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 8px calc(8px + var(--safe-bottom))}
+nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}nav button span{display:block;font-size:19px}nav button.active{color:var(--accent)}
+.screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.check input{width:auto}
+</style></head><body><main>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 1.0 · dati salvati sul telefono</p></header>
+
+<section class="screen active" id="screen-oggi"><div class="card"><h2>Routine di oggi</h2>
+<div class="row"><button onclick="routine('mattina')">☀️ Mattina</button><button class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
+<div id="routine"></div></div>
+<div class="card"><h2>Controllo combinazioni</h2><div id="conflitti"></div></div>
+<div class="card"><h2>Ti manca qualcosa?</h2><div id="mancanze"></div></div></section>
+
+<section class="screen" id="screen-prodotti"><div class="card"><h2>I tuoi prodotti</h2><div id="lista"></div></div></section>
+
+<section class="screen" id="screen-aggiungi"><div class="card"><h2>Aggiungi prodotto</h2>
+<label>Nome prodotto</label><input id="nome" placeholder="Es. CeraVe Detergente Idratante">
+<label>Marca</label><input id="marca" placeholder="Es. CeraVe">
+<label>Tipo</label><select id="tipo"><option>Detergente</option><option>Tonico</option><option>Siero</option><option>Crema idratante</option><option>Protezione solare</option><option>Esfoliante</option><option>Maschera</option><option>Contorno occhi</option><option>Trattamento mirato</option><option>Altro</option></select>
+<label>Ingredienti attivi principali</label><input id="attivi" placeholder="Es. niacinamide, acido ialuronico">
+<label>Quando lo usi</label><select id="quando"><option value="entrambi">Mattina e sera</option><option value="mattina">Solo mattina</option><option value="sera">Solo sera</option></select>
+<label>Prezzo pagato / noto (€)</label><input id="prezzo" inputmode="decimal" placeholder="Es. 14,90">
+<label>Note</label><textarea id="note" rows="2" placeholder="Formato, dove l'hai comprato..."></textarea>
+<div class="row"><button onclick="aggiungi()">Salva prodotto</button></div>
+<p style="color:var(--muted);font-size:13px;line-height:1.45">Dopo il salvataggio trovi sotto ogni prodotto i link per cercare il prezzo sul sito ufficiale e nei principali negozi. Per un prezzo verificato e confrontato, chiedi a Pino in chat il nome esatto.</p>
+</div></section>
+
+<section class="screen" id="screen-prezzi"><div class="card"><h2>Prezzi e riacquisti</h2><div id="prezzi"></div></div></section>
+</main>
+<nav>
+<button class="active" onclick="vai('oggi',this)"><span>☀️</span>Oggi</button>
+<button onclick="vai('prodotti',this)"><span>🧴</span>Prodotti</button>
+<button onclick="vai('aggiungi',this)"><span>＋</span>Aggiungi</button>
+<button onclick="vai('prezzi',this)"><span>€</span>Prezzi</button>
+</nav>
+<script>
+let prodotti=JSON.parse(localStorage.getItem('skincareProdotti')||'[]');
+const salva=()=>localStorage.setItem('skincareProdotti',JSON.stringify(prodotti));
+const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const attivi=p=>(p.attivi||'').toLowerCase();
+function vai(id,btn){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));document.getElementById('screen-'+id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');window.scrollTo(0,0);render()}
+function linkPrezzi(p){const q=encodeURIComponent((p.marca+' '+p.nome).trim());
+ return `<div class="links"><a target="_blank" href="https://www.google.com/search?q=${q}+sito+ufficiale+prezzo">Sito ufficiale</a><a target="_blank" href="https://www.sephora.it/search?q=${q}">Sephora</a><a target="_blank" href="https://www.douglas.it/it/search?query=${q}">Douglas</a><a target="_blank" href="https://www.amazon.it/s?k=${q}">Amazon</a><a target="_blank" href="https://www.google.com/search?tbm=shop&q=${q}">Confronta prezzi</a></div>`}
+function aggiungi(){const nome=document.getElementById('nome').value.trim();if(!nome){alert('Scrivi almeno il nome del prodotto');return}
+ prodotti.push({id:Date.now(),nome,marca:document.getElementById('marca').value.trim(),tipo:document.getElementById('tipo').value,attivi:document.getElementById('attivi').value.trim(),quando:document.getElementById('quando').value,prezzo:document.getElementById('prezzo').value.trim(),note:document.getElementById('note').value.trim()});
+ salva();['nome','marca','attivi','prezzo','note'].forEach(i=>document.getElementById(i).value='');render();alert('Prodotto salvato nel catalogo')}
+function elimina(id){if(confirm('Eliminare questo prodotto?')){prodotti=prodotti.filter(p=>p.id!==id);salva();render()}}
+const ordine=['Detergente','Tonico','Esfoliante','Siero','Trattamento mirato','Contorno occhi','Crema idratante','Protezione solare','Maschera','Altro'];
+function routine(quando){const lista=prodotti.filter(p=>p.quando===quando||p.quando==='entrambi').filter(p=>quando==='mattina'||p.tipo!=='Protezione solare').sort((a,b)=>ordine.indexOf(a.tipo)-ordine.indexOf(b.tipo));
+ const el=document.getElementById('routine');
+ if(!lista.length){el.innerHTML='<p style="color:var(--muted)">Nessun prodotto per questa routine. Aggiungi i tuoi prodotti dalla scheda Aggiungi.</p>';return}
+ el.innerHTML=`<h3 style="margin:16px 0 4px">${quando==='mattina'?'☀️ Mattina':'🌙 Sera'}</h3>`+lista.map((p,i)=>`<div class="step"><div class="num">${i+1}</div><div><b>${esc(p.marca)} ${esc(p.nome)}</b><div class="meta">${esc(p.tipo)}${p.attivi?' · '+esc(p.attivi):''}</div></div></div>`).join('')+conflittiHtml(lista)}
+const regole=[
+ {a:['retinolo','retinal','tretinoina'],b:['acido glicolico','acido salicilico','aha','bha','esfoliante'],msg:'Retinoidi ed esfolianti acidi nella stessa routine possono irritare: alternali in sere diverse.'},
+ {a:['retinolo','retinal','tretinoina'],b:['perossido di benzoile'],msg:'Retinoidi e perossido di benzoile insieme possono irritare e ridurre l\u2019efficacia: meglio separarli mattina/sera.'},
+ {a:['vitamina c','acido ascorbico'],b:['perossido di benzoile'],msg:'Vitamina C e perossido di benzoile insieme possono annullarsi: usali in momenti diversi.'},
+ {a:['vitamina c','acido ascorbico'],b:['niacinamide'],msg:'Vitamina C pura e niacinamide: con le formule moderne spesso si può, ma se la pelle pizzica o si arrossa, separale mattina/sera.'},
+ {a:['acido glicolico','aha'],b:['acido salicilico','bha'],msg:'Due esfolianti acidi insieme aumentano il rischio di irritazione: uno alla volta, poche volte a settimana.'}];
+function conflittiHtml(lista){let out=[];
+ for(let i=0;i<lista.length;i++)for(let j=i+1;j<lista.length;j++){const A=attivi(lista[i]),B=attivi(lista[j]);
+  regole.forEach(r=>{if((r.a.some(x=>A.includes(x))&&r.b.some(x=>B.includes(x)))||(r.a.some(x=>B.includes(x))&&r.b.some(x=>A.includes(x))))out.push(`<b>${esc(lista[i].nome)}</b> + <b>${esc(lista[j].nome)}</b>: ${r.msg}`)})}
+ return out.length?out.map(x=>`<div class="warn">⚠️ ${x}</div>`).join(''):'<div class="ok">✅ Nessuna combinazione problematica rilevata tra i prodotti di questa routine.</div>'}
+function render(){
+ const lista=document.getElementById('lista');
+ lista.innerHTML=prodotti.length?prodotti.map(p=>`<div class="prod"><b>${esc(p.marca)} ${esc(p.nome)}</b><div class="meta">${esc(p.tipo)} · ${p.quando==='entrambi'?'mattina e sera':p.quando}${p.prezzo?' · € '+esc(p.prezzo):''}</div>${p.attivi?`<span class="tag">${esc(p.attivi)}</span>`:''}${p.note?`<p style="color:var(--muted);font-size:13px">${esc(p.note)}</p>`:''}${linkPrezzi(p)}<div class="row"><button class="ghost small" onclick="elimina(${p.id})">Elimina</button></div></div>`).join(''):'<p style="color:var(--muted)">Catalogo vuoto. Aggiungi il primo prodotto dalla scheda Aggiungi.</p>';
+ document.getElementById('conflitti').innerHTML=conflittiHtml(prodotti);
+ const essenziali=['Detergente','Crema idratante','Protezione solare'];
+ const mancanti=essenziali.filter(t=>!prodotti.some(p=>p.tipo===t));
+ document.getElementById('mancanze').innerHTML=mancanti.length?`<div class="warn">Ti manca: <b>${mancanti.join(', ')}</b>. Sono le tre basi di una routine completa: detergente, idratante e protezione solare di giorno.</div>`:'<div class="ok">✅ Hai le tre basi: detergente, crema idratante e protezione solare.</div>';
+ document.getElementById('prezzi').innerHTML=prodotti.length?prodotti.map(p=>`<div class="prod"><b>${esc(p.marca)} ${esc(p.nome)}</b><div class="meta">${p.prezzo?'Prezzo noto € '+esc(p.prezzo):'Prezzo non inserito'}</div>${linkPrezzi(p)}</div>`).join(''):'<p style="color:var(--muted)">Aggiungi prodotti per vedere qui i link ai prezzi.</p>';
+ routine(new Date().getHours()<15?'mattina':'sera');
+}
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
