@@ -25,7 +25,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.1 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.2 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -68,15 +68,21 @@ let salvaRoutine=()=>localStorage.setItem('skincareRoutine',JSON.stringify(routi
 let momentoCorrente=new Date().getHours()<15?'mattina':'sera';
 function consigliato(p){const t=((p.nome||'')+' '+(p.attivi||'')+' '+(p.tipo||'')).toLowerCase();
  if(p.tipo==='Protezione solare'||/spf/.test(t))return'mattina';
- if(/retinolo|retinal|tretinoina|midnight|night|notte|esfoliante|acido glicolico|acido salicilico|aha|bha|lha/.test(t))return'sera';
+ if(/retinolo|retinal|tretinoina|midnight|night|notte/.test(t)||isEsfoliante(p))return'sera';
  if(/vitamina c|acido ascorbico/.test(t))return'mattina';
  return'entrambi'}
 function etichettaConsiglio(p){const c=consigliato(p);return c==='mattina'?'☀️ Consigliato mattina':c==='sera'?'🌙 Consigliato sera':'☀️🌙 Mattina o sera'}
+function isEsfoliante(p){const t=((p.nome||'')+' '+(p.attivi||'')+' '+(p.tipo||'')).toLowerCase();
+ return p.tipo==='Esfoliante'||/esfoliante|peeling|scrub|luce liquida|acido salicilico|acido glicolico|acido mandelico|acido lattico|\baha\b|\bbha\b|\blha\b|salicylic|glycolic|capryloyl/.test(t)}
 function utilita(p,quando){const ids=routineSel[quando]||[];const lista=prodotti.filter(x=>ids.includes(x.id));
  if(ids.includes(p.id))return'Già nella routine';
  const c=consigliato(p);if(c!=='entrambi'&&c!==quando)return'⚠️ Meglio '+(c==='mattina'?'la mattina':'la sera')+', non ora';
  const dup=lista.find(x=>x.tipo===p.tipo&&!['Siero','Trattamento mirato','Altro'].includes(p.tipo));
  if(dup)return'Poco utile: hai già '+dup.nome+' come '+p.tipo.toLowerCase()+' in questa routine';
+ if(isEsfoliante(p)){const altri=lista.filter(isEsfoliante);
+  if(altri.length)return'⚠️ Attenzione: è un esfoliante e in questa routine ne hai già '+altri.length+' ('+altri.map(x=>x.nome).join(', ')+'). Due esfolianti la stessa sera possono irritare: meglio alternarli in sere diverse.'}
+ const stessoNome=lista.find(x=>x.nome.toLowerCase()===p.nome.toLowerCase());
+ if(stessoNome)return'Poco utile: lo hai già in questa routine';
  const confl=conflittiTra(p,lista);if(confl)return'⚠️ '+confl;
  if(['Detergente','Crema idratante','Protezione solare'].includes(p.tipo)&&!lista.some(x=>x.tipo===p.tipo))return'✅ Utile: completa una base che manca';
  return'✅ Utile in questa routine'}
@@ -157,7 +163,7 @@ function tipoDa(categorie,nome){const t=(categorie.join(' ')+' '+nome).toLowerCa
  if(/sunscreen|spf|protezione solare|sun/.test(t))return'Protezione solare';
  if(/cleanser|detergente|foam|gel nettoyant|micellar/.test(t))return'Detergente';
  if(/toner|tonico|essence/.test(t))return'Tonico';
- if(/exfoliat|esfoliante|peeling|scrub/.test(t))return'Esfoliante';
+ if(/exfoliat|esfoliante|peeling|scrub|luce liquida|acido salicilico|acido glicolico/.test(t))return'Esfoliante';
  if(/mask|maschera/.test(t))return'Maschera';
  if(/eye|contorno occhi/.test(t))return'Contorno occhi';
  if(/serum|siero|concentrate|oil|olio/.test(t))return'Siero';
