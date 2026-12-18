@@ -25,7 +25,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.4 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.5 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -90,7 +90,7 @@ function conflittiTra(p,lista){const A=attivi(p);for(const x of lista){const B=a
  for(const r of regole){if((r.a.some(k=>A.includes(k))&&r.b.some(k=>B.includes(k)))||(r.a.some(k=>B.includes(k))&&r.b.some(k=>A.includes(k))))return'conflitto con '+x.nome+': '+r.msg}}return''}
 function chiediVerifica(nome){if(!window.SKINCARE_SERVER_URL){alert('Server non collegato');return}
  jsonp(window.SKINCARE_SERVER_URL+'?azione=verifica&q='+encodeURIComponent(nome))
- .then(()=>alert('Richiesta inviata: Pino verificherà i principi attivi di '+nome+' e aggiornerà il catalogo dell\'app.'))
+ .then(()=>alert('Richiesta inviata: Pino verificherà principi attivi e prezzi (ufficiale, Notino, Douglas, Sephora) di '+nome+' e aggiornerà il catalogo dell\'app.'))
  .catch(()=>alert('Invio non riuscito, riprova'))}
 function aggiungiARoutine(id,quando){if(!routineSel[quando].includes(id))routineSel[quando].push(id);salvaRoutine();momentoCorrente=quando;render()}
 function togliDaRoutine(id,quando){routineSel[quando]=routineSel[quando].filter(x=>x!==id);salvaRoutine();render()}
@@ -132,7 +132,7 @@ function conflittiHtml(lista){let out=[];
  return out.length?out.map(x=>`<div class="warn">⚠️ ${x}</div>`).join(''):'<div class="ok">✅ Nessuna combinazione problematica rilevata tra i prodotti di questa routine.</div>'}
 function render(){
  const lista=document.getElementById('lista');
- lista.innerHTML=prodotti.length?prodotti.map(p=>`<div class="prod">${p.immagine?`<img src="${esc(p.immagine)}" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:10px;float:right;margin:0 0 8px 10px;background:#fff">`:''}<b>${esc(p.marca)} ${esc(p.nome)}</b><div class="meta">${esc(p.tipo)} ${p.prezzo?' · € '+esc(p.prezzo):''}</div>${p.attivi?`<span class="tag">${esc(p.attivi)}</span>`:''}${p.note?`<p style="color:var(--muted);font-size:13px">${esc(p.note.replace(/https?:\/\/\S+/g,'').replace(/·\s*$/,''))}</p>`:''}<span class="tag">${etichettaConsiglio(p)}</span><div class="row"><button class="small" onclick="aggiungiARoutine(${p.id},'mattina')">＋ Mattina</button><button class="small" onclick="aggiungiARoutine(${p.id},'sera')">＋ Sera</button><button class="ghost small" onclick="chiediVerifica('${esc(p.nome).replace(/'/g,'')}')">🔎 Verifica attivi</button><button class="ghost small" onclick="elimina(${p.id})">Elimina</button></div></div>`).join(''):'<p style="color:var(--muted)">Catalogo vuoto. Aggiungi il primo prodotto dalla scheda Aggiungi.</p>';
+ lista.innerHTML=prodotti.length?prodotti.map(p=>`<div class="prod">${p.immagine?`<img src="${esc(p.immagine)}" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:10px;float:right;margin:0 0 8px 10px;background:#fff">`:''}<b>${esc(p.marca)} ${esc(p.nome)}</b><div class="meta">${esc(p.tipo)} ${p.prezzo?' · € '+esc(p.prezzo):''}</div>${p.attivi?`<span class="tag">${esc(p.attivi)}</span>`:''}${p.note?`<p style="color:var(--muted);font-size:13px">${esc(p.note.replace(/https?:\/\/\S+/g,'').replace(/·\s*$/,''))}</p>`:''}<span class="tag">${etichettaConsiglio(p)}</span><div class="row"><button class="small" onclick="aggiungiARoutine(${p.id},'mattina')">＋ Mattina</button><button class="small" onclick="aggiungiARoutine(${p.id},'sera')">＋ Sera</button><button class="ghost small" onclick="chiediVerifica('${esc(p.nome).replace(/'/g,'')}')">🔎 Verifica attivi e prezzi</button><button class="ghost small" onclick="elimina(${p.id})">Elimina</button></div></div>`).join(''):'<p style="color:var(--muted)">Catalogo vuoto. Aggiungi il primo prodotto dalla scheda Aggiungi.</p>';
  document.getElementById('conflitti').innerHTML='<b>Mattina</b>'+conflittiHtml(prodotti.filter(p=>routineSel.mattina.includes(p.id)))+'<b>Sera</b>'+conflittiHtml(prodotti.filter(p=>routineSel.sera.includes(p.id)));
  const essenziali=['Detergente','Crema idratante','Protezione solare'];
  const mancanti=essenziali.filter(t=>!prodotti.some(p=>p.tipo===t&&routineSel.mattina.includes(p.id)));
