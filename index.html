@@ -30,7 +30,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 6.3 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 6.4 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -158,9 +158,13 @@ function esporta(){const a=document.createElement('a');a.href=URL.createObjectUR
 function importa(e){const f=e.target.files[0];if(!f)return;f.text().then(t=>{const dati=JSON.parse(t);if(Array.isArray(dati)){prodotti=dati;salva();render();alert('Catalogo importato: '+prodotti.length+' prodotti')}}).catch(()=>alert('File non valido'))}
 // Ricerca automatica prodotto online (Open Beauty Facts, database pubblico gratuito)
 let risultatiRicerca=[];
+let verificatiPronti={};
 let codaVerifiche=JSON.parse(localStorage.getItem('skincareCoda')||'[]');
 function mostraCoda(){const el=document.getElementById('coda');if(!el)return;
  el.innerHTML=codaVerifiche.length?'<div class="card" style="margin:10px 0"><b>⏳ Verifiche in corso ('+codaVerifiche.length+')</b>'+codaVerifiche.map(q=>'<div class="meta" style="text-transform:none;font-size:13px">• '+esc(q)+' — Pino sta cercando attivi e prezzi ufficiali</div>').join('')+'<div class="meta" style="text-transform:none">Puoi cercare altri prodotti intanto: quando una verifica finisce, compare qui sotto e resta nel catalogo.</div></div>':''}
+function aggiungiVerificato(q){const x=verificatiPronti[q];if(!x)return;
+ prodotti.push({id:Date.now(),nome:x.nome,marca:x.marca,tipo:x.tipo||'Altro',attivi:x.attivi||'',quando:x.quando||'entrambi',prezzo:x.prezzo||'',note:x.note||''});
+ salva();render();alert('Aggiunto ai tuoi prodotti: '+x.marca+' '+x.nome+'. Ora mettilo in routine col + in Mattina o Sera.')}
 function mettiInCoda(q){if(!codaVerifiche.includes(q)){codaVerifiche.push(q);localStorage.setItem('skincareCoda',JSON.stringify(codaVerifiche))}mostraCoda()}
 async function controllaCoda(){if(!codaVerifiche.length||!window.SKINCARE_SERVER_URL)return;
  try{const cat=(await jsonp(window.SKINCARE_SERVER_URL+'?azione=catalogo&q=catalogo')).catalogo||[];
@@ -171,7 +175,7 @@ async function controllaCoda(){if(!codaVerifiche.length||!window.SKINCARE_SERVER
   if(fatte.length){codaVerifiche=codaVerifiche.filter(q=>!fatte.some(f=>f.q===q));
    localStorage.setItem('skincareCoda',JSON.stringify(codaVerifiche));mostraCoda();
    const box=document.getElementById('risultati');
-   fatte.forEach(f=>box.insertAdjacentHTML('afterbegin','<div class="ok">✅ Verificato da Pino: <b>'+esc(f.trovato.marca)+' '+esc(f.trovato.nome)+'</b><br>Attivi: '+esc(f.trovato.attivi)+'<br>'+esc(f.trovato.note)+'</div>'))}
+   fatte.forEach(f=>{verificatiPronti[f.q]=f.trovato;box.insertAdjacentHTML('afterbegin','<div class="ok">✅ Verificato da Pino: <b>'+esc(f.trovato.marca)+' '+esc(f.trovato.nome)+'</b><br>Attivi: '+esc(f.trovato.attivi)+'<br>'+esc(f.trovato.note)+'<div class="row"><button class="small" onclick="aggiungiVerificato(\''+f.q.replace(/'/g,'')+'\')">＋ Aggiungi ai miei prodotti</button></div></div>')})}
  }catch(e){}}
 setInterval(controllaCoda,30000);
 let risultatiWeb=[];
