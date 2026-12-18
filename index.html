@@ -25,7 +25,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.2 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 5.3 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -155,7 +155,7 @@ function jsonp(url){return new Promise((res,rej)=>{const nome='cb'+Date.now();co
 function aggiungiNome(q){prodotti.push({id:Date.now(),nome:q,marca:'',tipo:tipoDa([],q),attivi:'',quando:'entrambi',prezzo:'',note:'Aggiunto per nome, da verificare'});salva();render();alert('Aggiunto ai tuoi prodotti')}
 function aggiungiWeb(i,q){const r=risultatiWeb[i];if(!r)return;
  const tipo=tipoDa([],q+' '+r.titolo);
- prodotti.push({id:Date.now(),nome:r.titolo||q,marca:'',tipo,attivi:'',quando:tipo==='Protezione solare'?'mattina':'entrambi',
+ prodotti.push({id:Date.now(),nome:r.titolo||q,marca:'',tipo,attivi:attiviDa((r.titolo||'')+' '+(r.ingredienti||'')),quando:tipo==='Protezione solare'?'mattina':'entrambi',
   prezzo:r.prezzo?r.prezzo.toFixed(2).replace('.',','):'',immagine:r.immagine||'',note:(r.ml?r.ml+' · ':'')+(r.ufficiale?'Sito ufficiale · ':'Trovato su ')+r.sito});
  salva();render();alert('Salvato nei tuoi prodotti. Non è entrato in routine: aggiungilo tu con il + in Mattina o Sera.')}
 
@@ -169,7 +169,7 @@ function tipoDa(categorie,nome){const t=(categorie.join(' ')+' '+nome).toLowerCa
  if(/serum|siero|concentrate|oil|olio/.test(t))return'Siero';
  if(/moistur|cream|crema|lotion|balm/.test(t))return'Crema idratante';
  return'Altro'}
-function attiviDa(ing){const t=(ing||'').toLowerCase();const mappa=[['niacinamide','niacinamide'],['hyaluronic','acido ialuronico'],['retinol','retinolo'],['retinal','retinal'],['ascorbic','vitamina C'],['salicylic','acido salicilico'],['glycolic','acido glicolico'],['benzoyl peroxide','perossido di benzoile'],['ceramide','ceramidi'],['panthenol','pantenolo'],['squalane','squalano'],['azelaic','acido azelaico'],['peptide','peptidi']];
+function attiviDa(ing){const t=(ing||'').toLowerCase();const mappa=[['niacinamide','niacinamide'],['hyaluronic','acido ialuronico'],['retinol','retinolo'],['retinal','retinal'],['ascorbic','vitamina C'],['salicylic','acido salicilico'],['glycolic','acido glicolico'],['benzoyl peroxide','perossido di benzoile'],['ceramide','ceramidi'],['panthenol','pantenolo'],['squalane','squalano'],['azelaic','acido azelaico'],['peptide','peptidi'],['salicilico','acido salicilico'],['glicolico','acido glicolico'],['mandelico','acido mandelico'],['lattico','acido lattico'],['ialuronico','acido ialuronico'],['capryloyl','LHA'],['luce liquida','acido salicilico'],['midnight recovery','squalano'],['vitamina c','vitamina C'],['niacinamide','niacinamide']];
  return mappa.filter(([k])=>t.includes(k)).map(([,v])=>v).join(', ')}
 async function cercaProdotto(){const q=document.getElementById('cerca').value.trim();const box=document.getElementById('risultati');
  if(!q){alert('Scrivi il nome del prodotto');return}
