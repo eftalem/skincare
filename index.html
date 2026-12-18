@@ -25,10 +25,10 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 3.3 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 3.4 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Routine di oggi</h2>
-<div class="row"><button onclick="routine('mattina')">☀️ Mattina</button><button class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
+<div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
 <div id="routine"></div></div>
 <div class="card"><h2>Controllo combinazioni</h2><div id="conflitti"></div></div>
 <div class="card"><h2>Ti manca qualcosa?</h2><div id="mancanze"></div></div></section>
@@ -73,7 +73,10 @@ function aggiungi(){const nome=document.getElementById('nome').value.trim();if(!
  salva();['nome','marca','attivi','prezzo','note'].forEach(i=>document.getElementById(i).value='');render();alert('Prodotto salvato nel catalogo')}
 function elimina(id){if(confirm('Eliminare questo prodotto?')){prodotti=prodotti.filter(p=>p.id!==id);salva();render()}}
 const ordine=['Detergente','Tonico','Esfoliante','Siero','Trattamento mirato','Contorno occhi','Crema idratante','Protezione solare','Maschera','Altro'];
-function routine(quando){const lista=prodotti.filter(p=>p.quando===quando||p.quando==='entrambi').filter(p=>quando==='mattina'||p.tipo!=='Protezione solare').sort((a,b)=>ordine.indexOf(a.tipo)-ordine.indexOf(b.tipo));
+function routine(quando){
+ const bm=document.getElementById('btn-mattina'),bs=document.getElementById('btn-sera');
+ if(bm&&bs){bm.className=quando==='mattina'?'':'ghost';bs.className=quando==='sera'?'':'ghost';
+  bm.textContent=(quando==='mattina'?'● ':'')+'☀️ Mattina';bs.textContent=(quando==='sera'?'● ':'')+'🌙 Sera'}const lista=prodotti.filter(p=>p.quando===quando||p.quando==='entrambi').filter(p=>quando==='mattina'||p.tipo!=='Protezione solare').sort((a,b)=>ordine.indexOf(a.tipo)-ordine.indexOf(b.tipo));
  const el=document.getElementById('routine');
  if(!lista.length){el.innerHTML='<p style="color:var(--muted)">Nessun prodotto per questa routine. Aggiungi i tuoi prodotti dalla scheda Aggiungi.</p>';return}
  el.innerHTML=`<h3 style="margin:16px 0 4px">${quando==='mattina'?'☀️ Mattina':'🌙 Sera'}</h3>`+lista.map((p,i)=>`<div class="step"><div class="num">${i+1}</div><div><b>${esc(p.marca)} ${esc(p.nome)}</b><div class="meta">${esc(p.tipo)}${p.attivi?' · '+esc(p.attivi):''}</div></div></div>`).join('')+conflittiHtml(lista)}
@@ -152,7 +155,7 @@ async function cercaProdotto(){const q=document.getElementById('cerca').value.tr
   }catch(e){}
   if(!risultatiRicerca.length){box.innerHTML='<div class="warn">Non trovato nel catalogo online. Controlla il nome oppure aggiungilo a mano qui sotto: poi dimmelo in chat e lo inserisco nel catalogo italiano dell\'app.</div>';return}
   box.innerHTML=risultatiRicerca.map((x,i)=>{const tipo=tipoDa(x.categories_tags||[],x.product_name);const att=attiviDa(x.ingredients_text);
-   return `<div class="prod">${x.image_front_small_url?`<img src="${esc(x.image_front_small_url)}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;float:right">`:''}<b>${esc(x.brands)} ${esc(x.product_name)}</b><div class="meta">${tipo}${att?' · '+esc(att):''}</div>${x._curato?`<p style="font-size:13px;color:var(--muted)">${esc(x._curato.note)} <a target="_blank" href="${esc(x._curato.fonte)}">Fonte</a></p>`:''}${linkPrezzi({marca:x.brands||'',nome:x.product_name})}<div class="row"><button class="small" onclick="aggiungiRisultato(${i})">＋ Aggiungi ai miei prodotti</button></div></div>`}).join('');
+   return `<div class="prod">${x.image_front_small_url?`<img src="${esc(x.image_front_small_url)}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;float:right">`:''}<b>${esc(x.brands)} ${esc(x.product_name)}</b><div class="meta">${tipo}${att?' · '+esc(att):''}</div>${x._curato?`<p style="font-size:13px;color:var(--muted)">${esc(x._curato.note)} <a target="_blank" href="${esc(x._curato.fonte)}">Fonte</a></p>`:''}${x._curato?'':linkPrezzi({marca:x.brands||'',nome:x.product_name})}<div class="row"><button class="small" onclick="aggiungiRisultato(${i})">＋ Aggiungi ai miei prodotti</button></div></div>`}).join('');
  }catch(e){box.innerHTML='<div class="warn">Ricerca non riuscita: controlla la connessione e riprova.</div>'}}
 function aggiungiRisultato(i){const x=risultatiRicerca[i];if(!x)return;
  const tipo=tipoDa(x.categories_tags||[],x.product_name);
