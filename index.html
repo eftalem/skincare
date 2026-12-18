@@ -30,7 +30,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 7.7 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 7.8 · ricerca web con prezzi · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Skincare Routine</h2>
 <div class="row"><button id="btn-mattina" onclick="routine('mattina')">☀️ Mattina</button><button id="btn-sera" class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -57,7 +57,12 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 <p style="color:var(--muted);font-size:13px;line-height:1.45">Dopo il salvataggio trovi sotto ogni prodotto i link per cercare il prezzo sul sito ufficiale e nei principali negozi. </p>
 </div></section>
 
-<section class="screen" id="screen-pelle"><div class="card"><h2>La mia pelle</h2><p style="color:var(--muted)">Rispondi a queste domande: ti faccio l’identikit e poi, quando scegli un prodotto, ti dico se è adatto alla tua pelle.</p><div id="pelle"></div></div></section>
+<section class="screen" id="screen-pelle"><div class="card"><h2>La mia pelle</h2><p style="color:var(--muted)">Rispondi a queste domande: ti faccio l’identikit e poi, quando scegli un prodotto, ti dico se è adatto alla tua pelle.</p><div id="pelle"></div><div style="margin-top:16px"><h3>I tipi di pelle</h3>
+<p><b>Normale</b>: equilibrata, né lucida né secca, pori poco visibili.</p>
+<p><b>Secca</b>: tira dopo la detersione, a volte si desquama, ha bisogno di nutrimento.</p>
+<p><b>Grassa</b>: lucida a metà giornata su tutto il viso, pori visibili, brufoli e punti neri frequenti.</p>
+<p><b>Mista</b>: lucida solo su fronte e naso, la zona T, mentre le guance sono normali o secche.</p>
+<p><b>Sensibile</b>: rossori, pizzicore e reazioni facili ai prodotti. È una condizione che può aggiungersi agli altri tipi: puoi avere pelle mista e sensibile insieme. Se rossori e pizzicore sono frequenti, l’app ti classifica sensibile perché è la cosa più importante da rispettare quando scegli i prodotti.</p></div></div></section>
 </main>
 <nav>
 <button class="active" onclick="vai('oggi',this)"><span>☀️</span>Skincare Routine</button>
