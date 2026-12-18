@@ -264,5 +264,5 @@ function aggiungiRisultato(i){const x=risultatiRicerca[i];if(!x)return;
  salva();render();alert('Aggiunto: '+(x.brands||'')+' '+x.product_name)}
 
 render();localStorage.removeItem('skincareCoda');
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 </script></body></html>
