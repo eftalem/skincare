@@ -25,7 +25,7 @@ nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px}
 .screen{display:none}.screen.active{display:block}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:10px;align-items:center;font-family:Arial;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .check input{width:auto}
 </style></head><body><main>
-<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 2.0 · ricerca automatica · salvataggio rinforzato</p></header>
+<header><h1>Skincare</h1><p class="sub">I tuoi prodotti, la routine giusta, senza combinazioni sbagliate</p><p class="ver">Versione 2.1 · ricerca automatica · salvataggio rinforzato</p></header>
 
 <section class="screen active" id="screen-oggi"><div class="card"><h2>Routine di oggi</h2>
 <div class="row"><button onclick="routine('mattina')">☀️ Mattina</button><button class="ghost" onclick="routine('sera')">🌙 Sera</button></div>
@@ -126,13 +126,18 @@ async function cercaProdotto(){const q=document.getElementById('cerca').value.tr
  try{const url='https://world.openbeautyfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=12&fields=product_name,brands,ingredients_text,image_front_small_url,categories_tags';
   const r=await fetch(url);const dati=await r.json();
   const visti=new Set();risultatiRicerca=(dati.products||[]).filter(x=>x.product_name).filter(x=>{const k=(x.brands+'|'+x.product_name).toLowerCase();if(visti.has(k))return false;visti.add(k);return true}).slice(0,6);
-  if(!risultatiRicerca.length){box.innerHTML='<div class="warn">Non trovato online con questo nome. Prova con marca + nome in inglese, oppure aggiungilo a mano qui sotto.</div>';return}
+  // Catalogo italiano curato da Pino (marche non presenti nel database mondiale)
+  try{const cat=await (await fetch('prodotti-it.json')).json();
+   const parole=q.toLowerCase().split(/\s+/);
+   cat.filter(x=>parole.every(w=>(x.marca+' '+x.nome).toLowerCase().includes(w))).forEach(x=>risultatiRicerca.unshift({product_name:x.nome,brands:x.marca,ingredients_text:x.attivi,categories_tags:[x.tipo],_curato:x}));
+  }catch(e){}
+  if(!risultatiRicerca.length){box.innerHTML='<div class="warn">Non trovato nel catalogo online. Controlla il nome oppure aggiungilo a mano qui sotto: poi dimmelo in chat e lo inserisco nel catalogo italiano dell\'app.</div>';return}
   box.innerHTML=risultatiRicerca.map((x,i)=>{const tipo=tipoDa(x.categories_tags||[],x.product_name);const att=attiviDa(x.ingredients_text);
-   return `<div class="prod">${x.image_front_small_url?`<img src="${esc(x.image_front_small_url)}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;float:right">`:''}<b>${esc(x.brands)} ${esc(x.product_name)}</b><div class="meta">${tipo}${att?' · '+esc(att):''}</div>${linkPrezzi({marca:x.brands||'',nome:x.product_name})}<div class="row"><button class="small" onclick="aggiungiRisultato(${i})">＋ Aggiungi ai miei prodotti</button></div></div>`}).join('');
+   return `<div class="prod">${x.image_front_small_url?`<img src="${esc(x.image_front_small_url)}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;float:right">`:''}<b>${esc(x.brands)} ${esc(x.product_name)}</b><div class="meta">${tipo}${att?' · '+esc(att):''}</div>${x._curato?`<p style="font-size:13px;color:var(--muted)">${esc(x._curato.note)} <a target="_blank" href="${esc(x._curato.fonte)}">Fonte</a></p>`:''}${linkPrezzi({marca:x.brands||'',nome:x.product_name})}<div class="row"><button class="small" onclick="aggiungiRisultato(${i})">＋ Aggiungi ai miei prodotti</button></div></div>`}).join('');
  }catch(e){box.innerHTML='<div class="warn">Ricerca non riuscita: controlla la connessione e riprova.</div>'}}
 function aggiungiRisultato(i){const x=risultatiRicerca[i];if(!x)return;
  const tipo=tipoDa(x.categories_tags||[],x.product_name);
- prodotti.push({id:Date.now(),nome:x.product_name,marca:x.brands||'',tipo,attivi:attiviDa(x.ingredients_text),quando:tipo==='Protezione solare'?'mattina':'entrambi',prezzo:'',note:'Trovato online automaticamente'});
+ prodotti.push({id:Date.now(),nome:x.product_name,marca:x.brands||'',tipo,attivi:attiviDa(x.ingredients_text),quando:x._curato?x._curato.quando:(tipo==='Protezione solare'?'mattina':'entrambi'),prezzo:x._curato?x._curato.prezzo:'',note:x._curato?x._curato.note:'Trovato online automaticamente'});
  salva();render();alert('Aggiunto: '+(x.brands||'')+' '+x.product_name)}
 
 render();
