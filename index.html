@@ -121,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 9.4 · Ricerca web</div>
+        <div class="version">Versione 9.5 · Ricerca web</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -253,7 +253,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='9.4';
+const APP_VERSION='9.5';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -879,7 +879,7 @@ function renderSearch(){
   renderSearchSuggestions();
   if(searchLoading){$('searchToolbar').innerHTML='';$('searchResults').innerHTML='<p class="muted">Cerco nei negozi e metto in ordine brand, categorie e prezzi…</p><div class="skeleton"></div><div class="skeleton"></div>';return}
   if(!searchQuery){$('searchToolbar').innerHTML='';$('searchResults').innerHTML=`<div class="empty"><span class="symbol">⌕</span>Cerca un prodotto che hai, che vuoi comprare o un bisogno della pelle.<br>Esempio: “siero macchie”, “CeraVe”, “protezione solare pelle grassa”.</div>`;return}
-  const brands=['Tutti',...new Set(searchOffers.map(o=>o.marca))].sort((a,b)=>a==='Tutti'?-1:b==='Tutti'?1:a.localeCompare(b,'it'));
+  const brandMap=new Map();searchOffers.forEach(o=>{if(!brandMap.has(norm(o.marca)))brandMap.set(norm(o.marca),o.marca)});const brands=['Tutti',...brandMap.values()].sort((a,b)=>a==='Tutti'?-1:b==='Tutti'?1:a.localeCompare(b,'it'));
   const cats=['Tutte',...new Set(searchOffers.map(o=>o.tipo))].sort((a,b)=>CATEGORY_ORDER.indexOf(a)-CATEGORY_ORDER.indexOf(b));
   const shops=['Tutti',...new Set(searchOffers.map(o=>o.sito))].sort((a,b)=>a==='Tutti'?-1:b==='Tutti'?1:a.localeCompare(b,'it'));
   if(!brands.includes(searchFilters.brand))searchFilters.brand='Tutti';
@@ -903,7 +903,7 @@ function renderSearch(){
       </select>
     </div>
     <p class="tiny">${esc(searchSourceNote||'')}</p>`;
-  let offers=searchOffers.filter(o=>(searchFilters.brand==='Tutti'||o.marca===searchFilters.brand)&&
+  let offers=searchOffers.filter(o=>(searchFilters.brand==='Tutti'||norm(o.marca)===norm(searchFilters.brand))&&
     (searchFilters.category==='Tutte'||o.tipo===searchFilters.category)&&
     (searchFilters.shop==='Tutti'||o.sito===searchFilters.shop)&&
     (searchFilters.budget==='tutti'||(o.prezzo&&o.prezzo<=Number(searchFilters.budget))));
@@ -920,9 +920,9 @@ function renderSearch(){
     <button class="btn ghost" data-action="nav" data-screen="prodotti">Aggiungi a mano</button></div></div>`;return}
   const priceAnomalies=priceAnomaliesFor(groups);
   const byBrand=new Map();groups.forEach((g,i)=>{const bk=norm(g.marca);if(!byBrand.has(bk))byBrand.set(bk,{label:g.marca,items:[]});byBrand.get(bk).items.push({...g,index:i,priceAnomaly:priceAnomalies.has(i)})});
-  $('searchResults').innerHTML=[...byBrand.entries()].map(([brand,items])=>{
+  $('searchResults').innerHTML=[...byBrand.entries()].map(([brand,wrap])=>{const items=wrap.items;
     const min=Math.min(...items.map(g=>g.best.prezzo??9999));
-    return `<div class="brand-group"><div class="brand-head"><h3>${esc(items.label||brand)}</h3><span>${items.length} ${items.length===1?'prodotto':'prodotti'}${min<9999?'<br>da '+money(min):''}</span></div>
+    return `<div class="brand-group"><div class="brand-head"><h3>${esc(wrap.label||brand)}</h3><span>${items.length} ${items.length===1?'prodotto':'prodotti'}${min<9999?'<br>da '+money(min):''}</span></div>
     ${items.map(g=>{const p={...g.best,nome:g.nome,marca:g.marca,tipo:g.tipo,attivi:g.attivi,prezzo:g.best.prezzo,immagine:g.img||g.best.immagine};
       const unit=g.best.prezzo&&g.mlValue?g.best.prezzo/g.mlValue*100:null;
       return `<article class="product-card"><div class="product-top">${thumb(p,true)}<div class="product-info">
@@ -1013,7 +1013,7 @@ async function searchProducts(query){
   offers.forEach(o=>o.score=relevance(o,query));
   offers=offers.filter(o=>o.prezzo&&o.score>=42||(norm(query)===norm(extractBrand(query,query))&&norm(o.marca)===norm(extractBrand(query,query))));
   if(offers.length<4&&openBeauty.status==='fulfilled'){
-    const extra=openBeauty.value.map(o=>({...o,score:relevance(o,query)})).filter(o=>o.score>=42);
+    const extra=openBeauty.value.map(o=>({...o,score:relevance(o,query)})).filter(o=>o.prezzo&&o.score>=42);
     offers.push(...extra);
   }
   const seen=new Set();offers=offers.filter(o=>{const k=norm(o.marca+'|'+o.nome+'|'+o.ml+'|'+o.sito+'|'+o.prezzo);if(seen.has(k))return false;seen.add(k);return true});
