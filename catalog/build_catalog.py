@@ -369,6 +369,7 @@ def main() -> int:
     parser.add_argument("--max-per-shop", type=int, default=350)
     parser.add_argument("--delay", type=float, default=1.1)
     parser.add_argument("--keep-days", type=int, default=21)
+    parser.add_argument("--time-budget", type=int, default=2400, help="Stop gracefully and save partial catalogue after N seconds")
     args = parser.parse_args()
 
     config = json.loads(args.shops.read_text(encoding="utf-8"))
@@ -381,10 +382,14 @@ def main() -> int:
         and (not locales.get(item.get("sito")) or locales[item.get("sito")] in urllib.parse.urlparse(item["url"]).path)
     }
     cutoff = datetime.now(timezone.utc) - timedelta(days=args.keep_days)
+    deadline = time.monotonic() + args.time_budget
     source_reports = []
 
     for shop in config.get("shops", []):
         if not shop.get("enabled", True):
+            continue
+        if time.monotonic() > deadline:
+            print(f"Budget tempo raggiunto: salto {shop['name']} e salvo il parziale")
             continue
         crawler = ShopCrawler(shop, args.delay)
         crawler.load_robots()
@@ -393,6 +398,9 @@ def main() -> int:
         discovered.sort(key=lambda url: by_url.get((shop["name"], url), {}).get("updatedAt", ""))
         checked = found = 0
         for url in discovered[: int(shop.get("maxPerRun", args.max_per_shop))]:
+            if time.monotonic() > deadline:
+                print(f"Budget tempo raggiunto in {shop['name']}: salvo il parziale")
+                break
             checked += 1
             try:
                 product = extract_product(crawler.polite_fetch_text(url), url, shop["name"])
