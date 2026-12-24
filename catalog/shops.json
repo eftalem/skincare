@@ -1,0 +1,20 @@
+{
+  "shops": [
+    {
+      "enabled": true,
+      "name": "Tuttofarma",
+      "origin": "https://www.tuttofarma.it"
+    },
+    {
+      "enabled": true,
+      "name": "PromoFarma",
+      "origin": "https://www.promofarma.com"
+    },
+    {
+      "enabled": false,
+      "name": "Lookfantastic",
+      "origin": "https://www.lookfantastic.it",
+      "note": "Sitemap dichiarata ma AccessDenied il 2026-12-24: catalogo disattivato, resta la ricerca live. Nessun aggiramento."
+    }
+  ]
+}

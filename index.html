@@ -121,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 8.3 · Beauty routine intelligente</div>
+        <div class="version">Versione 8.4 · Catalogo gratuito</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -165,12 +165,14 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div id="searchResults" aria-live="polite"></div>
     </div>
     <div class="card flat">
-      <div class="section-head"><div><h2>Fonti prezzi</h2><p>Prezzi live dai negozi leggibili e cataloghi XML/CSV quando colleghi un feed autorizzato.</p></div></div>
+      <div class="section-head"><div><h2>Fonti prezzi</h2><p>Catalogo gratuito aggiornato due volte al giorno, prezzi live dai negozi leggibili e feed XML/CSV se ne colleghi uno.</p></div></div>
       <div class="source-grid">
         <div class="source"><b>Notino</b><span>Ricerca live Italia</span></div>
         <div class="source"><b>Tuttofarma</b><span>Ricerca live</span></div>
         <div class="source"><b>PromoFarma</b><span>Ricerca live</span></div>
         <div class="source"><b>Lookfantastic</b><span>Ricerca live</span></div>
+        <div class="source"><b>Catalogo Lumia</b><span id="catalogStatus">Gratuito · in costruzione</span></div>
+        <div class="source"><b>Open Beauty Facts</b><span>Ingredienti e PAO</span></div>
       </div>
       <div id="feedStatus"></div>
       <div class="actions">
@@ -251,7 +253,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='8.3';
+const APP_VERSION='8.4';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -300,6 +302,7 @@ let recentSearches=readJSON('skincareRecentSearches',[]);
 let prefs=readJSON('skincarePrefs',{goals:[],budget:'',routineStyle:'equilibrata'});
 let feedMeta=readJSON('skincareFeedMeta',null);
 let feedProducts=[];
+let catalogMeta=null;let catalogPromise=null;
 let screen='oggi';
 let momento=new Date().getHours()<15?'mattina':'sera';
 let collectionTab='collection';
@@ -687,7 +690,7 @@ function feedStatusHtml(){
 function renderFeedManager(){
   $('feedStatus').innerHTML=feedStatusHtml();
   $('feedManager').innerHTML=`${feedStatusHtml()}
-    <p class="muted small">I feed prodotto non sono RSS pubblici come quelli delle notizie: di solito li fornisce un programma affiliati con un link personale. Lumia sa leggere Google Merchant RSS/XML, XML generico, CSV/TSV e JSON, poi classifica brand e categoria automaticamente.</p>
+    <p class="muted small">Il catalogo gratuito Lumia si aggiorna da solo due volte al giorno da sitemap pubbliche, dati strutturati dei negozi e Open Beauty Facts. I feed prodotto affiliati restano un extra: di solito li fornisce un programma affiliati con un link personale. Lumia sa leggere Google Merchant RSS/XML, XML generico, CSV/TSV e JSON, poi classifica brand e categoria automaticamente.</p>
     <label for="feedUrl">URL del feed autorizzato</label>
     <div class="search-box"><input id="feedUrl" placeholder="https://.../feed.xml"><button class="btn" data-action="feed-url">Collega</button></div>
     <div class="actions"><button class="btn secondary" data-action="feed-file">Importa da file</button>
@@ -754,14 +757,14 @@ function renderSearchSuggestions(){
     ${recentSearches.length?`<label>Ricerche recenti</label><div class="chips">${recentSearches.map(q=>`<button class="chip" data-action="quick-search" data-query="${esc(q)}">${esc(q)}</button>`).join('')}
       <button class="chip" data-action="clear-recent">Cancella</button></div>`:''}
     <label>Prova a cercare</label><div class="chips">${quick.map(q=>`<button class="chip brand-chip" data-action="quick-search" data-query="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
-  $('sourceStatus').innerHTML=`<p class="tiny">Fonti live: Notino, Tuttofarma, PromoFarma, Lookfantastic${feedMeta?' · Feed collegato: '+esc(feedMeta.name)+' ('+feedMeta.count+' prodotti)':''}. I prezzi sono quelli letti al momento della ricerca.</p>`;
+  $('sourceStatus').innerHTML=`<p class="tiny">Fonti gratuite: catalogo Lumia${catalogMeta?.offers?` (${catalogMeta.offers} offerte, aggiornato ${esc(catalogMeta.generatedLabel)})`:''}, ricerca live Notino/Tuttofarma/PromoFarma/Lookfantastic${feedMeta?' · Feed collegato: '+esc(feedMeta.name)+' ('+feedMeta.count+' prodotti)':''}. Prezzi e disponibilità vanno ricontrollati nel negozio.</p>`;
 }
 function normalizeOffer(raw,query,sourceType='live'){
   const title=titleCase(raw.titolo||raw.nome||raw.name||raw.title||'');
   if(!title)return null;
   const brand=titleCase(raw.marca||raw.brand||extractBrand(title,query));
   const name=stripBrand(title,brand);
-  const mlObj=parseMl(raw.ml||raw.size||title);
+  const mlObj=parseMl(raw.ml||raw.formato||raw.size||raw.quantity||title);
   const price=parsePrice(raw.prezzo??raw.price??raw.sale_price);
   const category=normalizeCategory(raw.tipo||raw.category||raw.product_type||'',title+' '+(raw.descrizione||raw.description||''));
   return{id:raw.id||uid(),titolo:title,nome:name,marca:brand,tipo:category,
@@ -769,7 +772,7 @@ function normalizeOffer(raw,query,sourceType='live'){
     prezzo:price,ml:mlObj?.label||raw.ml||'',mlValue:mlObj?.value||null,mlUnit:mlObj?.unit||'',
     sito:raw.sito||raw.shop||raw.negozio||'Fonte online',url:safeUrl(raw.url||raw.fonte||raw.link||''),
     immagine:safeUrl(raw.immagine||raw.image||raw.image_link||''),ufficiale:!!raw.ufficiale,
-    sourceType,score:raw.score||0,descrizione:raw.descrizione||raw.description||''};
+    sourceType,score:raw.score||0,descrizione:raw.descrizione||raw.description||'',disponibilita:raw.disponibilita||raw.availability||'',updatedAt:raw.updatedAt||'',ean:raw.ean||'',ingredienti:raw.ingredienti||raw.ingredients_text||'',pao:raw.pao||''};
 }
 function relevance(offer,query){
   const qTokens=norm(query).split(' ').filter(w=>w.length>1);
@@ -780,6 +783,8 @@ function relevance(offer,query){
   if(norm(query).startsWith(norm(offer.marca)))score+=18;
   if(offer.prezzo)score+=6;if(offer.immagine)score+=4;if(offer.ml)score+=4;if(offer.ufficiale)score+=5;
   if(offer.sourceType==='feed')score+=3;
+  if(offer.sourceType==='catalog')score+=2;
+  if(offer.disponibilita==='Disponibile')score+=2;
   return Math.round(score);
 }
 function coreTokens(name,brand){
@@ -886,13 +891,13 @@ function renderSearch(){
       return `<article class="product-card"><div class="product-top">${thumb(p,true)}<div class="product-info">
         <div class="meta">${esc(g.marca)} · ${esc(g.tipo)}${g.ml?' · '+esc(g.ml):''}</div><h3>${esc(g.nome)}</h3>
         <div class="tags"><span class="tag">${esc(whenLabel(p))}</span>${g.offers.length>1?`<span class="tag sage">${g.offers.length} offerte</span>`:''}
-        ${g.best.sourceType==='feed'?'<span class="tag gold">Feed XML</span>':''}${g.best.ufficiale?'<span class="tag gold">Sito ufficiale</span>':''}</div>
+        ${g.best.sourceType==='feed'?'<span class="tag gold">Feed XML</span>':''}${g.best.sourceType==='catalog'?'<span class="tag sage">Catalogo gratuito</span>':''}${g.best.ufficiale?'<span class="tag gold">Sito ufficiale</span>':''}</div>
         ${g.attivi?`<p class="small muted" style="margin:4px 0">Attivi: ${esc(g.attivi)}</p>`:''}
         ${suitability(p)?`<p class="small" style="margin:4px 0">${esc(suitability(p))}</p>`:''}
       </div></div>
       <div class="price-row"><div class="price">${money(g.best.prezzo)} ${unit?`<small>${money(unit)} / 100 ${esc(g.mlUnit||'ml')}</small>`:''}</div>
       <span class="${g.priceAnomaly?'tag gold':'best'}">${g.priceAnomaly?'Prezzo da ricontrollare':g.offers.length>1?'Miglior prezzo tra '+g.offers.length+' offerte':'Prezzo trovato'}</span></div>
-      <div class="offers">${g.offers.map((o,j)=>`<div class="offer"><span>${j===0?'★ ':''}${esc(o.sito)}${o.ufficiale?' · ufficiale':''}</span>
+      <div class="offers">${g.offers.map((o,j)=>`<div class="offer"><span>${j===0?'★ ':''}${esc(o.sito)}${o.ufficiale?' · ufficiale':''}${o.disponibilita?` · ${esc(o.disponibilita)}`:''}${o.updatedAt?` · agg. ${esc(new Date(o.updatedAt).toLocaleDateString('it-IT'))}`:''}</span>
         <span><b>${money(o.prezzo)}</b> ${o.url?`· <a href="${esc(o.url)}" target="_blank" rel="noopener">Apri</a>`:''}</span></div>`).join('')}</div>
       <div class="actions"><button class="btn" data-action="add-group" data-index="${g.index}">＋ Alla collezione</button>
       <button class="btn secondary" data-action="wish-group" data-index="${g.index}">Da comprare</button>
@@ -922,6 +927,21 @@ async function fetchCurated(query){
       sito:'Catalogo Lumia',url:x.fonte,descrizione:x.note},query,'curated')).filter(Boolean);
   }catch(e){return[]}
 }
+async function fetchCatalog(query){
+  try{
+    if(!catalogPromise){
+      catalogPromise=fetchWithTimeout('catalog.json?v='+APP_VERSION,{cache:'no-store'},9000)
+        .then(r=>r.ok?r.json():{offers:[]}).catch(()=>({offers:[]}));
+    }
+    const catalog=await catalogPromise;
+    const offers=Array.isArray(catalog.offers)?catalog.offers:[];
+    catalogMeta={offers:offers.length,generatedAt:catalog.generatedAt||'',
+      generatedLabel:catalog.generatedAt?new Date(catalog.generatedAt).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'in costruzione'};
+    const status=$('catalogStatus');
+    if(status)status.textContent=offers.length?`${offers.length} offerte · agg. ${catalogMeta.generatedLabel}`:'Gratuito · in costruzione';
+    return offers.map(x=>normalizeOffer(x,query,'catalog')).filter(Boolean);
+  }catch(e){return[]}
+}
 async function fetchOpenBeauty(query){
   try{
     const url='https://world.openbeautyfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(query)+
@@ -945,10 +965,11 @@ async function searchProducts(query){
     searchOffers=cache.offers;searchLoading=false;searchSourceNote='Risultati salvati di recente, aggiornamento in corso…';renderSearch();
   }
   const started=performance.now();
-  const [backend,curated,openBeauty]=await Promise.allSettled([fetchBackend(query),fetchCurated(query),fetchOpenBeauty(query)]);
+  const [backend,curated,catalog,openBeauty]=await Promise.allSettled([fetchBackend(query),fetchCurated(query),fetchCatalog(query),fetchOpenBeauty(query)]);
   let offers=[
     ...feedOffers(query),
     ...(backend.status==='fulfilled'?backend.value:[]),
+    ...(catalog.status==='fulfilled'?catalog.value:[]),
     ...(curated.status==='fulfilled'?curated.value:[])
   ];
   offers.forEach(o=>o.score=relevance(o,query));
@@ -962,7 +983,7 @@ async function searchProducts(query){
   searchOffers=offers.slice(0,40);searchLoading=false;
   const seconds=((performance.now()-started)/1000).toFixed(1).replace('.',',');
   const shops=[...new Set(searchOffers.map(o=>o.sito))];
-  searchSourceNote=searchOffers.length?`${searchOffers.length} offerte da ${shops.length} fonti · ${seconds} secondi · prezzi letti ora.`:'Nessuna fonte ha restituito un risultato abbastanza pertinente.';
+  searchSourceNote=searchOffers.length?`${searchOffers.length} offerte da ${shops.length} fonti · ${seconds} secondi · catalogo gratuito + ricerca live.`:'Nessuna fonte ha restituito un risultato abbastanza pertinente.';
   localStorage.setItem('skincareSearchCache',JSON.stringify({version:APP_VERSION,query,at:Date.now(),offers:searchOffers}));
   renderSearch();
 }
