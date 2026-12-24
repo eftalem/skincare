@@ -121,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 8.8 · Catalogo gratuito</div>
+        <div class="version">Versione 8.9 · Ricerca web</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -253,7 +253,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='8.8';
+const APP_VERSION='8.9';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -757,7 +757,7 @@ function renderSearchSuggestions(){
     ${recentSearches.length?`<label>Ricerche recenti</label><div class="chips">${recentSearches.map(q=>`<button class="chip" data-action="quick-search" data-query="${esc(q)}">${esc(q)}</button>`).join('')}
       <button class="chip" data-action="clear-recent">Cancella</button></div>`:''}
     <label>Prova a cercare</label><div class="chips">${quick.map(q=>`<button class="chip brand-chip" data-action="quick-search" data-query="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
-  $('sourceStatus').innerHTML=`<p class="tiny">Fonti gratuite: catalogo Lumia${catalogMeta?.offers?` (${catalogMeta.offers} offerte, aggiornato ${esc(catalogMeta.generatedLabel)})`:''}, ricerca live Notino/Tuttofarma/PromoFarma/Lookfantastic${feedMeta?' · Feed collegato: '+esc(feedMeta.name)+' ('+feedMeta.count+' prodotti)':''}. Prezzi e disponibilità vanno ricontrollati nel negozio.</p>`;
+  $('sourceStatus').innerHTML=`<p class="tiny">Fonti gratuite: catalogo Lumia${catalogMeta?.offers?` (${catalogMeta.offers} offerte, aggiornato ${esc(catalogMeta.generatedLabel)})`:''}, ricerca live web + Notino/Tuttofarma/PromoFarma/Lookfantastic${feedMeta?' · Feed collegato: '+esc(feedMeta.name)+' ('+feedMeta.count+' prodotti)':''}. Prezzi e disponibilità vanno ricontrollati nel negozio.</p>`;
 }
 function canonicalShop(name,url=''){
   const text=norm((name||'')+' '+(url||''));
@@ -992,7 +992,7 @@ async function searchProducts(query){
     ...(curated.status==='fulfilled'?curated.value:[])
   ];
   offers.forEach(o=>o.score=relevance(o,query));
-  offers=offers.filter(o=>o.score>=42||norm(o.marca)===norm(extractBrand(query,query)));
+  offers=offers.filter(o=>o.score>=42||(norm(query)===norm(extractBrand(query,query))&&norm(o.marca)===norm(extractBrand(query,query))));
   if(offers.length<4&&openBeauty.status==='fulfilled'){
     const extra=openBeauty.value.map(o=>({...o,score:relevance(o,query)})).filter(o=>o.score>=42);
     offers.push(...extra);
