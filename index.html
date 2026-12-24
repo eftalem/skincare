@@ -121,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 9.3 · Ricerca web</div>
+        <div class="version">Versione 9.4 · Ricerca web</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -253,7 +253,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='9.3';
+const APP_VERSION='9.4';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -264,7 +264,12 @@ const safeUrl=u=>{try{const x=new URL(String(u||''));return['http:','https:'].in
 const parsePrice=v=>{if(v==null||v==='')return null;if(typeof v==='number')return isFinite(v)?v:null;
   let s=String(v).replace(/€|eur/gi,'').trim();const m=s.match(/\d+(?:[.,]\d{1,2})?/);if(!m)return null;
   let n=parseFloat(m[0].replace(',','.'));return isFinite(n)&&n>0?n:null};
-const parseMl=v=>{const m=String(v||'').match(/(\d+(?:[.,]\d+)?)\s*(ml|g)\b/i);return m?{value:parseFloat(m[1].replace(',','.')),unit:m[2].toLowerCase(),label:m[1].replace('.',',')+' '+m[2].toLowerCase()}:null};
+const parseMl=v=>{const s=String(v||'');
+ const multi=s.match(/(\d+)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(ml|g)\b/i)||s.match(/(\d+(?:[.,]\d+)?)\s*(ml|g)\s*[x×]\s*(\d+)/i);
+ if(multi){const a=parseFloat(multi[1].replace(',','.')),b=parseFloat(multi[2].replace(',','.')),unit=(multi[3]&&isNaN(multi[3])?multi[3]:multi[2]).toLowerCase();
+  const total=/\d+\s*[x×]/.test(s.slice(0,s.indexOf(multi[0])+multi[0].length))&&multi[0].match(/^\d+\s*[x×]/)?a*b:a*parseFloat(multi[3]);
+  return{value:total,unit,label:String(total).replace('.',',')+' '+unit}}
+ const m=s.match(/(\d+(?:[.,]\d+)?)\s*(ml|g)\b/i);return m?{value:parseFloat(m[1].replace(',','.')),unit:m[2].toLowerCase(),label:m[1].replace('.',',')+' '+m[2].toLowerCase()}:null};
 const titleCase=t=>String(t||'').trim().replace(/\s+/g,' ');
 
 const BRANDS=['La Roche-Posay','Paula’s Choice',"Paula's Choice",'The Ordinary','The Inkey List','Beauty of Joseon','Some By Mi','Haruharu Wonder','Pyunkang Yul','Mary&May','Geek & Gorgeous','Transparent Lab','Revolution Skincare','Estée Lauder','L’Oréal Paris',"L'Oreal Paris",'Kiehl’s',"Kiehl's",'SKIN1004','Skin1004','VeraLab','CeraVe','Medik8','SkinCeuticals','Clinique','Lancôme','Lancome','Dior','Chanel','Nivea','Garnier','Vichy','Avène','Avene','Bioderma','Eucerin','Rilastil','Collistar','KIKO Milano','Sephora Collection','Caudalie','Nuxe','Clarins','Shiseido','Anua','COSRX','Mixsoon','Torriden','Round Lab','Isntree','Purito','Klairs','Glow Recipe','Summer Fridays','Rhode','Bubble','Byoma','Simple','Neutrogena','Olay','Lierac','Filorga','SVR','Uriage','Mustela','Weleda','Aesop','Origins','Fresh','Tatcha','Laneige','Sulwhasoo','Medicube','Numbuzin','Celimax','Benton','Iunik','Q+A','La Mer','Sisley','Guerlain','Yves Saint Laurent','Armani Beauty','Charlotte Tilbury','Rare Beauty','Fenty Beauty','Huda Beauty','MAC','NARS','Benefit','Too Faced','Urban Decay','Maybelline','Rimmel','Essence','Catrice','Pupa','Deborah Milano','Wycon','Astra Make-Up','Mulac','Espressoh','Drunk Elephant','Sunday Riley','Versed','Naturium','Good Molecules','Hero Cosmetics','La Roche Posay','A-Derma','Ducray','Klorane','Phyto','Furterer','Kerastase','Kérastase','Redken','L’Oréal Professionnel','Davines','Olaplex','K18','Moroccanoil','Nuxe Men','Bulldog','Proraso','L’Occitane',"L'Occitane",'Rituals','The Body Shop','Yves Rocher','Bottega Verde','L’Erbolario',"L'Erbolario",'BioNike','Miamo','Lovren','Somatoline','Elancyl','Clarins Men','Biotherm','Shiseido Men'];
@@ -340,7 +345,7 @@ function classifyProduct(text,categories=[]){
   if(has('contorno occhi','eye cream','eye treatment','eye zone','avocado creamy eye'))return'Contorno occhi';
   if(has('balsamo labbra','lip balm','lip treatment','labbra'))return'Labbra';
   if(has('fondotinta','foundation','mascara','rossetto','lipstick','blush','bronzer','correttore','concealer','eyeliner','ombretto','makeup','make up'))return'Makeup';
-  if(has('eau de parfum','eau de toilette','profumo','parfum'))return'Profumo';
+  if(has('eau de parfum','eau de toilette'))return'Profumo';
   if(has('shampoo','balsamo capelli','conditioner','maschera capelli','olio capelli','hair oil','capelli'))return'Capelli';
   if(has('crema mani','hand cream','cicaplast mani','mani'))return'Mani';
   if(has('crema piedi','foot cream','piedi','talloni'))return'Piedi';
@@ -797,6 +802,9 @@ function relevance(offer,query){
   const brandTokens=new Set(norm(offer.marca).split(' ').filter(Boolean));
   const distinctive=qTokens.filter(w=>!brandTokens.has(w)&&!['crema','gel','viso','siero','detergente','maschera','olio','tonico','solare','protezione','spray','latte','balsamo','scrub','peeling','contorno','occhi','corpo','mani','capelli','labbra'].includes(w));
   if(distinctive.length&&!distinctive.some(w=>text.includes(w)||(synonyms[w]&&text.includes(synonyms[w]))))return 0;
+  if(/integratore|compresse|capsule|pastiglie|benagol|omega 3|vitamina d3|vitamina e\b/.test(text)&&!/integratore/.test(norm(query)))return 0;
+  if(norm(query).includes('vitamina c')&&!/vitamina c|ascorbic|ascorbico/.test(text))return 0;
+  if(norm(query).includes('siero')&&!/siero|serum|concentrat|ampoule|booster|elixir/.test(text))return 0;
   let score=qTokens.length?hits/qTokens.length*70:0;
   if(norm(query).startsWith(norm(offer.marca)))score+=18;
   if(offer.prezzo)score+=6;if(offer.immagine)score+=4;if(offer.ml)score+=4;if(offer.ufficiale)score+=5;
@@ -846,8 +854,8 @@ function groupOffers(offers){
   groups.forEach(g=>{
     const prices=g.offers.map(o=>o.prezzo).filter(Boolean).sort((a,b)=>a-b);
     if(prices.length>=2){const base=prices[0];
-      g.offers.forEach(o=>{if(o.prezzo&&o.prezzo>base*2.5)o.anomalia=true});
-      g.offers.sort((a,b)=>(a.anomalia?1:0)-(b.anomalia?1:0)||(a.prezzo??9999)-(b.prezzo??9999));}
+      g.offers.forEach(o=>{if(o.prezzo&&o.prezzo>base*2)o.anomalia=true});
+      const seenO=new Set();g.offers=g.offers.filter(o=>{const k=norm(o.sito)+'|'+o.prezzo;if(seenO.has(k))return false;seenO.add(k);return true});g.offers.sort((a,b)=>(a.anomalia?1:0)-(b.anomalia?1:0)||(a.prezzo??9999)-(b.prezzo??9999));g.best=g.offers[0];}
   });
   groups.forEach(g=>{g.offers.sort((a,b)=>(a.prezzo??1e9)-(b.prezzo??1e9));g.best=g.offers[0];
     g.unitPrice=g.best.prezzo&&g.mlValue?g.best.prezzo/g.mlValue*100:null});
@@ -911,11 +919,11 @@ function renderSearch(){
     <div class="actions"><button class="btn secondary" data-action="add-search-name">Aggiungi con questo nome</button>
     <button class="btn ghost" data-action="nav" data-screen="prodotti">Aggiungi a mano</button></div></div>`;return}
   const priceAnomalies=priceAnomaliesFor(groups);
-  const byBrand=new Map();groups.forEach((g,i)=>{if(!byBrand.has(g.marca))byBrand.set(g.marca,[]);byBrand.get(g.marca).push({...g,index:i,priceAnomaly:priceAnomalies.has(i)})});
+  const byBrand=new Map();groups.forEach((g,i)=>{const bk=norm(g.marca);if(!byBrand.has(bk))byBrand.set(bk,{label:g.marca,items:[]});byBrand.get(bk).items.push({...g,index:i,priceAnomaly:priceAnomalies.has(i)})});
   $('searchResults').innerHTML=[...byBrand.entries()].map(([brand,items])=>{
     const min=Math.min(...items.map(g=>g.best.prezzo??9999));
-    return `<div class="brand-group"><div class="brand-head"><h3>${esc(brand)}</h3><span>${items.length} ${items.length===1?'prodotto':'prodotti'}${min<9999?'<br>da '+money(min):''}</span></div>
-    ${items.map(g=>{const p={...g.best,nome:g.nome,marca:g.marca,tipo:g.tipo,attivi:g.attivi,prezzo:g.best.prezzo,immagine:g.immagine||g.best.immagine};
+    return `<div class="brand-group"><div class="brand-head"><h3>${esc(items.label||brand)}</h3><span>${items.length} ${items.length===1?'prodotto':'prodotti'}${min<9999?'<br>da '+money(min):''}</span></div>
+    ${items.map(g=>{const p={...g.best,nome:g.nome,marca:g.marca,tipo:g.tipo,attivi:g.attivi,prezzo:g.best.prezzo,immagine:g.img||g.best.immagine};
       const unit=g.best.prezzo&&g.mlValue?g.best.prezzo/g.mlValue*100:null;
       return `<article class="product-card"><div class="product-top">${thumb(p,true)}<div class="product-info">
         <div class="meta">${esc(g.marca)} · ${esc(g.tipo)}${g.ml?' · '+esc(g.ml):''}</div><h3>${esc(g.nome)}</h3>
@@ -1003,7 +1011,7 @@ async function searchProducts(query){
     ...(curated.status==='fulfilled'?curated.value:[])
   ];
   offers.forEach(o=>o.score=relevance(o,query));
-  offers=offers.filter(o=>o.score>=42||(norm(query)===norm(extractBrand(query,query))&&norm(o.marca)===norm(extractBrand(query,query))));
+  offers=offers.filter(o=>o.prezzo&&o.score>=42||(norm(query)===norm(extractBrand(query,query))&&norm(o.marca)===norm(extractBrand(query,query))));
   if(offers.length<4&&openBeauty.status==='fulfilled'){
     const extra=openBeauty.value.map(o=>({...o,score:relevance(o,query)})).filter(o=>o.score>=42);
     offers.push(...extra);
@@ -1019,7 +1027,7 @@ async function searchProducts(query){
 }
 function productFromGroup(g,offer=g.best){
   return normalizeProduct({id:uid(),nome:g.nome,marca:g.marca,tipo:g.tipo,attivi:g.attivi,
-    prezzo:offer.prezzo?offer.prezzo.toFixed(2).replace('.',','):'',ml:g.ml,immagine:g.immagine||offer.immagine,
+    prezzo:offer.prezzo?offer.prezzo.toFixed(2).replace('.',','):'',ml:g.ml,immagine:g.img||offer.immagine,
     fonte:offer.url,negozio:offer.sito,note:'Trovato con Lumia il '+new Date().toLocaleDateString('it-IT')+'. Prezzo da ricontrollare prima dell’acquisto.'});
 }
 function parseCSV(text){
