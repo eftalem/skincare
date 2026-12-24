@@ -154,8 +154,6 @@ class ShopCrawler:
                     continue
                 if loc.endswith((".xml", ".xml.gz")) or "sitemap" in loc.lower():
                     lower = loc.lower()
-                    if "product" in lower and not any(term in lower for term in beauty_terms):
-                        continue
                     if any(term in lower for term in ("brand", "category", "categorie")):
                         continue
                     if loc not in seen_sitemaps:
@@ -165,7 +163,7 @@ class ShopCrawler:
         return list(dict.fromkeys(urls))
 
 
-def is_product_url(url: str, source_sitemap: str = "") -> bool:
+def is_product_url(url: str, source_sitemap: str = "", root_slug: bool = False) -> bool:
     parsed = urllib.parse.urlparse(url)
     path = urllib.parse.unquote(parsed.path).lower()
     words = set(re.split(r"[^a-z0-9]+", path)) - {""}
@@ -179,6 +177,7 @@ def is_product_url(url: str, source_sitemap: str = "") -> bool:
         or re.search(r"/p-\d+/?$", path)
         or path.endswith(".html")
         or re.search(r"/[^/]*\d{5,}[^/]*$", path)
+        or (root_slug and re.fullmatch(r"/[a-z0-9]+(?:-[a-z0-9]+){2,}/?", path))
     )
     if not product_pattern:
         return False
@@ -301,6 +300,8 @@ def extract_product(html_text: str, url: str, shop_name: str) -> dict | None:
                 "updatedAt": now_iso(),
             }
 
+    ean_match = re.search(r"EAN[^0-9]{0,20}(\d{13})", html_text, re.I)
+    page_ean = ean_match.group(1) if ean_match else ""
     meta = {}
     for match in re.finditer(r"<meta[^>]+(?:property|name)=[\"']([^\"']+)[\"'][^>]+content=[\"']([^\"']*)[\"']", html_text, re.I):
         meta[match.group(1).lower()] = html.unescape(match.group(2))
@@ -317,7 +318,7 @@ def extract_product(html_text: str, url: str, shop_name: str) -> dict | None:
             "sito": shop_name,
             "url": meta.get("og:url") or url,
             "immagine": meta.get("og:image", ""),
-            "ean": re.sub(r"\D", "", meta.get("product:ean", "")),
+            "ean": re.sub(r"\D", "", meta.get("product:ean", "")) or page_ean,
             "sku": meta.get("product:retailer_item_id", ""),
             "descrizione": meta.get("og:description", "")[:600],
             "sourceType": "catalog",
@@ -387,11 +388,11 @@ def main() -> int:
             continue
         crawler = ShopCrawler(shop, args.delay)
         crawler.load_robots()
-        discovered = [url for url, source in crawler.sitemap_urls() if crawler.allowed(url) and is_product_url(url, source)]
+        discovered = [url for url, source in crawler.sitemap_urls() if crawler.allowed(url) and is_product_url(url, source, bool(shop.get("rootSlug")))]
         # Refresh never-seen and oldest pages first; the catalogue grows over runs.
         discovered.sort(key=lambda url: by_url.get((shop["name"], url), {}).get("updatedAt", ""))
         checked = found = 0
-        for url in discovered[: args.max_per_shop]:
+        for url in discovered[: int(shop.get("maxPerRun", args.max_per_shop))]:
             checked += 1
             try:
                 product = extract_product(crawler.polite_fetch_text(url), url, shop["name"])

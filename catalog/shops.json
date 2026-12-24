@@ -16,6 +16,37 @@
       "name": "Lookfantastic",
       "origin": "https://www.lookfantastic.it",
       "note": "Sitemap dichiarata ma AccessDenied il 2026-12-24: catalogo disattivato, resta la ricerca live. Nessun aggiramento."
+    },
+    {
+      "enabled": true,
+      "name": "Farmasave",
+      "origin": "https://www.farmasave.it",
+      "maxPerRun": 150
+    },
+    {
+      "enabled": true,
+      "name": "eFarma",
+      "origin": "https://www.efarma.com",
+      "maxPerRun": 150
+    },
+    {
+      "enabled": true,
+      "name": "Mi-Farma",
+      "origin": "https://www.mi-farma.it",
+      "rootSlug": true,
+      "maxPerRun": 150
+    },
+    {
+      "enabled": true,
+      "name": "1000Farmacie",
+      "origin": "https://www.1000farmacie.it",
+      "maxPerRun": 150
+    },
+    {
+      "enabled": false,
+      "name": "Dr.Max",
+      "origin": "https://www.drmax.it",
+      "note": "Cloudflare blocca sitemap e schede il 2026-12-24 nonostante robots permissivo: disattivato, nessun aggiramento."
     }
   ]
 }

@@ -121,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 8.5 · Catalogo gratuito</div>
+        <div class="version">Versione 8.6 · Catalogo gratuito</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -253,7 +253,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='8.5';
+const APP_VERSION='8.6';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -765,6 +765,11 @@ function canonicalShop(name,url=''){
   if(text.includes('tuttofarma'))return 'Tuttofarma';
   if(text.includes('notino'))return 'Notino';
   if(text.includes('lookfantastic'))return 'Lookfantastic';
+  if(text.includes('farmasave'))return 'Farmasave';
+  if(text.includes('efarma'))return 'eFarma';
+  if(text.includes('mi farma')||text.includes('mifarma'))return 'Mi-Farma';
+  if(text.includes('1000farmacie'))return '1000Farmacie';
+  if(text.includes('drmax')||text.includes('dr max'))return 'Dr.Max';
   return name||'Fonte online';
 }
 function normalizeOffer(raw,query,sourceType='live'){
