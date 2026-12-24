@@ -121,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 8.9 · Ricerca web</div>
+        <div class="version">Versione 9.0 · Ricerca web</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -253,7 +253,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='8.9';
+const APP_VERSION='9.0';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -792,6 +792,9 @@ function relevance(offer,query){
   const text=norm(offer.marca+' '+offer.nome+' '+offer.tipo+' '+offer.attivi);
   const synonyms={tonico:'toner',detergente:'cleanser',crema:'cream',siero:'serum',maschera:'mask',olio:'oil',occhi:'eye',mani:'hand',viso:'face',solare:'spf'};
   let hits=0;qTokens.forEach(w=>{if(text.includes(w)||(synonyms[w]&&text.includes(synonyms[w])))hits++});
+  const brandTokens=new Set(norm(offer.marca).split(' ').filter(Boolean));
+  const distinctive=qTokens.filter(w=>!brandTokens.has(w)&&!['crema','gel','viso','siero','detergente','maschera','olio','tonico','solare','protezione','spray','latte','balsamo','scrub','peeling','contorno','occhi','corpo','mani','capelli','labbra'].includes(w));
+  if(distinctive.length&&!distinctive.some(w=>text.includes(w)))return 0;
   let score=qTokens.length?hits/qTokens.length*70:0;
   if(norm(query).startsWith(norm(offer.marca)))score+=18;
   if(offer.prezzo)score+=6;if(offer.immagine)score+=4;if(offer.ml)score+=4;if(offer.ufficiale)score+=5;
