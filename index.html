@@ -121,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 9.2 · Ricerca web</div>
+        <div class="version">Versione 9.3 · Ricerca web</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -253,7 +253,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='9.2';
+const APP_VERSION='9.3';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -845,8 +845,8 @@ function groupOffers(offers){
   });
   groups.forEach(g=>{
     const prices=g.offers.map(o=>o.prezzo).filter(Boolean).sort((a,b)=>a-b);
-    if(prices.length>=2){const med=prices[Math.floor(prices.length/2)];
-      g.offers.forEach(o=>{if(o.prezzo&&o.prezzo>med*2.5)o.anomalia=true});
+    if(prices.length>=2){const base=prices[0];
+      g.offers.forEach(o=>{if(o.prezzo&&o.prezzo>base*2.5)o.anomalia=true});
       g.offers.sort((a,b)=>(a.anomalia?1:0)-(b.anomalia?1:0)||(a.prezzo??9999)-(b.prezzo??9999));}
   });
   groups.forEach(g=>{g.offers.sort((a,b)=>(a.prezzo??1e9)-(b.prezzo??1e9));g.best=g.offers[0];
