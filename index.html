@@ -121,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 8.4 · Catalogo gratuito</div>
+        <div class="version">Versione 8.5 · Catalogo gratuito</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -253,7 +253,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='8.4';
+const APP_VERSION='8.5';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -759,6 +759,14 @@ function renderSearchSuggestions(){
     <label>Prova a cercare</label><div class="chips">${quick.map(q=>`<button class="chip brand-chip" data-action="quick-search" data-query="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
   $('sourceStatus').innerHTML=`<p class="tiny">Fonti gratuite: catalogo Lumia${catalogMeta?.offers?` (${catalogMeta.offers} offerte, aggiornato ${esc(catalogMeta.generatedLabel)})`:''}, ricerca live Notino/Tuttofarma/PromoFarma/Lookfantastic${feedMeta?' · Feed collegato: '+esc(feedMeta.name)+' ('+feedMeta.count+' prodotti)':''}. Prezzi e disponibilità vanno ricontrollati nel negozio.</p>`;
 }
+function canonicalShop(name,url=''){
+  const text=norm((name||'')+' '+(url||''));
+  if(text.includes('promofarma'))return 'PromoFarma';
+  if(text.includes('tuttofarma'))return 'Tuttofarma';
+  if(text.includes('notino'))return 'Notino';
+  if(text.includes('lookfantastic'))return 'Lookfantastic';
+  return name||'Fonte online';
+}
 function normalizeOffer(raw,query,sourceType='live'){
   const title=titleCase(raw.titolo||raw.nome||raw.name||raw.title||'');
   if(!title)return null;
@@ -770,7 +778,7 @@ function normalizeOffer(raw,query,sourceType='live'){
   return{id:raw.id||uid(),titolo:title,nome:name,marca:brand,tipo:category,
     attivi:activesFrom(raw.attivi||(sourceType==='live'?title:title+' '+(raw.ingredienti||raw.description||raw.descrizione||''))),
     prezzo:price,ml:mlObj?.label||raw.ml||'',mlValue:mlObj?.value||null,mlUnit:mlObj?.unit||'',
-    sito:raw.sito||raw.shop||raw.negozio||'Fonte online',url:safeUrl(raw.url||raw.fonte||raw.link||''),
+    sito:canonicalShop(raw.sito||raw.shop||raw.negozio||'',raw.url||raw.fonte||raw.link||''),url:safeUrl(raw.url||raw.fonte||raw.link||''),
     immagine:safeUrl(raw.immagine||raw.image||raw.image_link||''),ufficiale:!!raw.ufficiale,
     sourceType,score:raw.score||0,descrizione:raw.descrizione||raw.description||'',disponibilita:raw.disponibilita||raw.availability||'',updatedAt:raw.updatedAt||'',ean:raw.ean||'',ingredienti:raw.ingredienti||raw.ingredients_text||'',pao:raw.pao||''};
 }
