@@ -121,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 9.6 · Ricerca web</div>
+        <div class="version">Versione 9.7 · Ricerca web</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -253,7 +253,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='9.6';
+const APP_VERSION='9.7';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -320,7 +320,7 @@ let confirmResolver=null;
 function extractBrand(title,query=''){
   const raw=titleCase(title),n=norm(raw),q=norm(query);
   const sorted=[...BRANDS].sort((a,b)=>norm(b).length-norm(a).length);
-  for(const brand of sorted){const bn=norm(brand);if(bn&&(n===bn||n.startsWith(bn+' ')||n.includes(' '+bn+' ')||q.startsWith(bn)))return brand.replace('’',"'")}
+  for(const brand of sorted){const bn=norm(brand);if(bn&&((' '+n+' ').includes(' '+bn+' ')||(' '+q+' ').includes(' '+bn+' ')))return brand.replace('’',"'")}
   const split=raw.split(/\s[-–|]\s/);if(split.length>1&&split[0].length<=34)return titleCase(split[0]);
   const words=raw.split(/\s+/).filter(Boolean);
   const stop=new Set(['crema','siero','detergente','tonico','maschera','olio','gel','lozione','spray','trattamento','contorno','protezione','solare','viso','corpo','capelli','shampoo','balsamo','profumo','fondotinta','rossetto','acido','vitamina']);
@@ -798,7 +798,8 @@ function relevance(offer,query){
   const synonyms={tonico:'toner',detergente:'cleanser',crema:'cream',siero:'serum',serum:'siero',maschera:'mask',olio:'oil',occhi:'eye',mani:'hand',viso:'face',solare:'spf',night:'notturno',notte:'night',hair:'capelli',capelli:'hair',magic:'magico',foam:'schiuma',mousse:'schiuma',cleanser:'detergente',cream:'crema',oil:'olio',mask:'maschera',toner:'tonico',face:'viso',eye:'occhi',hand:'mani',body:'corpo',corpo:'body',lotion:'lozione',lozione:'lotion'};
   let hits=0;qTokens.forEach(w=>{if(text.includes(w)||(synonyms[w]&&text.includes(synonyms[w])))hits++});
   const queryBrand=extractBrand(query,query);
-  if(queryBrand&&norm(query).startsWith(norm(queryBrand))&&norm(offer.marca)!==norm(queryBrand))return 0;
+  const knownBrand=BRANDS.some(b=>norm(b)===norm(queryBrand));
+  if(knownBrand&&(' '+norm(query)+' ').includes(' '+norm(queryBrand)+' ')&&norm(offer.marca)!==norm(queryBrand))return 0;
   const brandTokens=new Set(norm(offer.marca).split(' ').filter(Boolean));
   const distinctive=qTokens.filter(w=>!brandTokens.has(w)&&!['crema','gel','viso','siero','detergente','maschera','olio','tonico','solare','protezione','spray','latte','balsamo','scrub','peeling','contorno','occhi','corpo','mani','capelli','labbra'].includes(w));
   if(distinctive.length&&!distinctive.some(w=>text.includes(w)||(synonyms[w]&&text.includes(synonyms[w]))))return 0;
