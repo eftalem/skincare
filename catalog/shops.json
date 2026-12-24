@@ -8,7 +8,8 @@
     {
       "enabled": true,
       "name": "PromoFarma",
-      "origin": "https://www.promofarma.com"
+      "origin": "https://www.promofarma.com",
+      "localePath": "/it/"
     },
     {
       "enabled": false,

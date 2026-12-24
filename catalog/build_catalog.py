@@ -58,7 +58,7 @@ def norm(value: object) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
 
 
-def fetch(url: str, timeout: int = 20, max_bytes: int = 4_000_000) -> bytes:
+def fetch(url: str, timeout: int = 30, max_bytes: int = 12_000_000) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         data = response.read(max_bytes + 1)
@@ -109,6 +109,11 @@ class ShopCrawler:
         except Exception as exc:  # A missing robots file means no declared restrictions.
             self.errors.append(f"robots: {exc}")
             self.robots.parse([])
+        locale = self.shop.get("localePath", "")
+        if locale:
+            local = [item for item in self.sitemaps if locale in urllib.parse.urlparse(item).path]
+            if local:
+                self.sitemaps = local
         if not self.sitemaps:
             self.sitemaps = [self.origin + "/sitemap.xml"]
 
@@ -144,7 +149,10 @@ class ShopCrawler:
                 if element.tag.rsplit("}", 1)[-1] != "loc" or not element.text:
                     continue
                 loc = html.unescape(element.text.strip())
-                if loc.endswith((".xml", ".xml.gz")):
+                locale = self.shop.get("localePath", "")
+                if locale and locale not in urllib.parse.urlparse(loc).path:
+                    continue
+                if loc.endswith((".xml", ".xml.gz")) or "sitemap" in loc.lower():
                     lower = loc.lower()
                     if "product" in lower and not any(term in lower for term in beauty_terms):
                         continue
@@ -364,7 +372,13 @@ def main() -> int:
 
     config = json.loads(args.shops.read_text(encoding="utf-8"))
     existing = load_existing(args.output)
-    by_url = {(item.get("sito"), item.get("url")): item for item in existing if item.get("url")}
+    locales = {shop["name"]: shop.get("localePath", "") for shop in config.get("shops", [])}
+    by_url = {
+        (item.get("sito"), item.get("url")): item
+        for item in existing
+        if item.get("url")
+        and (not locales.get(item.get("sito")) or locales[item.get("sito")] in urllib.parse.urlparse(item["url"]).path)
+    }
     cutoff = datetime.now(timezone.utc) - timedelta(days=args.keep_days)
     source_reports = []
 
