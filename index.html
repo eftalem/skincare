@@ -73,7 +73,8 @@ label{display:block;font-size:11px;font-weight:850;letter-spacing:.09em;text-tra
 input,select,textarea{width:100%;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:16px;padding:13px 14px;font-size:16px;box-shadow:inset 0 1px 0 rgba(91,48,73,.02)}
 textarea{min-height:82px;resize:vertical}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form-grid .full{grid-column:1/-1}
 .search-box{display:flex;gap:9px}.search-box input{flex:1;min-width:0;border-radius:999px;padding-left:18px}.search-box .btn{flex:none}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 1px 8px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 18px 8px 1px;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.chips.wrap{flex-wrap:wrap;overflow:visible;padding-right:1px;mask-image:none}.chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:750}
 .chip.active{background:var(--plum);border-color:var(--plum);color:#fff}.chip.brand-chip{background:#f7e9df;color:var(--plum);border-color:#ecd8ca}
 .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}.toolbar select{padding:11px 12px;border-radius:14px;font-size:14px}
@@ -120,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 8.0 · Beauty routine intelligente</div>
+        <div class="version">Versione 8.1 · Beauty routine intelligente</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -134,10 +135,6 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
         <div><h2>Il tuo rituale</h2><p>Spunta i passaggi mentre li fai. L’ordine è già quello giusto.</p></div>
       </div>
       <div id="momentSummary"></div>
-      <div class="segmented" role="tablist" aria-label="Momento della routine">
-        <button id="tabMattina" data-action="moment" data-when="mattina">☀ Mattina</button>
-        <button id="tabSera" data-action="moment" data-when="sera">☾ Sera</button>
-      </div>
       <div id="routineList"></div>
       <div id="routineWarnings"></div>
       <div class="actions">
@@ -254,7 +251,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='8.0';
+const APP_VERSION='8.1';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -269,7 +266,7 @@ const parseMl=v=>{const m=String(v||'').match(/(\d+(?:[.,]\d+)?)\s*(ml|g)\b/i);r
 const titleCase=t=>String(t||'').trim().replace(/\s+/g,' ');
 
 const BRANDS=['La Roche-Posay','Paula’s Choice',"Paula's Choice",'The Ordinary','The Inkey List','Beauty of Joseon','Some By Mi','Haruharu Wonder','Pyunkang Yul','Mary&May','Geek & Gorgeous','Transparent Lab','Revolution Skincare','Estée Lauder','L’Oréal Paris',"L'Oreal Paris",'Kiehl’s',"Kiehl's",'SKIN1004','Skin1004','VeraLab','CeraVe','Medik8','SkinCeuticals','Clinique','Lancôme','Lancome','Dior','Chanel','Nivea','Garnier','Vichy','Avène','Avene','Bioderma','Eucerin','Rilastil','Collistar','KIKO Milano','Sephora Collection','Caudalie','Nuxe','Clarins','Shiseido','Anua','COSRX','Mixsoon','Torriden','Round Lab','Isntree','Purito','Klairs','Glow Recipe','Summer Fridays','Rhode','Bubble','Byoma','Simple','Neutrogena','Olay','Lierac','Filorga','SVR','Uriage','Mustela','Weleda','Aesop','Origins','Fresh','Tatcha','Laneige','Sulwhasoo','Medicube','Numbuzin','Celimax','Benton','Iunik','Q+A','La Mer','Sisley','Guerlain','Yves Saint Laurent','Armani Beauty','Charlotte Tilbury','Rare Beauty','Fenty Beauty','Huda Beauty','MAC','NARS','Benefit','Too Faced','Urban Decay','Maybelline','Rimmel','Essence','Catrice','Pupa','Deborah Milano','Wycon','Astra Make-Up','Mulac','Espressoh','Drunk Elephant','Sunday Riley','Versed','Naturium','Good Molecules','Hero Cosmetics','La Roche Posay','A-Derma','Ducray','Klorane','Phyto','Furterer','Kerastase','Kérastase','Redken','L’Oréal Professionnel','Davines','Olaplex','K18','Moroccanoil','Nuxe Men','Bulldog','Proraso','L’Occitane',"L'Occitane",'Rituals','The Body Shop','Yves Rocher','Bottega Verde','L’Erbolario',"L'Erbolario",'BioNike','Miamo','Lovren','Somatoline','Elancyl','Clarins Men','Biotherm','Shiseido Men'];
-const CATEGORY_ORDER=['Struccante','Detergente','Esfoliante','Tonico / Essenza','Siero','Trattamento mirato','Contorno occhi','Olio viso','Crema idratante','Maschera','Protezione solare','Labbra','Corpo','Capelli','Makeup','Profumo','Cura viso'];
+const CATEGORY_ORDER=['Struccante','Detergente','Esfoliante','Tonico / Essenza','Siero','Trattamento mirato','Contorno occhi','Olio viso','Crema idratante','Maschera','Protezione solare','Labbra','Mani','Piedi','Corpo','Capelli','Makeup','Profumo','Cura viso'];
 const CATEGORY_GUIDE={
  'Struccante':{when:'sera',amount:'Una noce di prodotto o un dischetto ben imbevuto',how:'Massaggia su pelle asciutta, poi risciacqua e passa al detergente.',freq:'Ogni sera con trucco o SPF resistente'},
  'Detergente':{when:'entrambi',amount:'Una piccola noce',how:'Massaggia 30–60 secondi su pelle umida e risciacqua con acqua tiepida.',freq:'Mattina se serve, sera sempre'},
@@ -283,6 +280,8 @@ const CATEGORY_GUIDE={
  'Maschera':{when:'sera',amount:'Strato uniforme',how:'Lascia in posa secondo etichetta, poi rimuovi e idrata.',freq:'1–2 volte a settimana'},
  'Protezione solare':{when:'mattina',amount:'Due dita di prodotto per viso e collo',how:'Ultimo passaggio del mattino. Riapplica ogni due ore al sole e dopo bagno o sudore.',freq:'Ogni mattina'},
  'Labbra':{when:'entrambi',amount:'Un velo sottile',how:'Applica quando senti le labbra secche e prima di dormire.',freq:'Al bisogno'},
+ 'Mani':{when:'entrambi',amount:'Una nocciola',how:'Massaggia su dorso e palmi, insistendo sulle cuticole.',freq:'Dopo aver lavato le mani e prima di dormire'},
+ 'Piedi':{when:'sera',amount:'Una noce per piede',how:'Massaggia su piedi puliti, meglio la sera con calzini di cotone.',freq:'Sera o al bisogno'},
  'Corpo':{when:'entrambi',amount:'Secondo la zona',how:'Applica sulla pelle pulita, meglio appena dopo la doccia.',freq:'Quotidiana o secondo etichetta'},
  'Capelli':{when:'entrambi',amount:'Secondo lunghezza e tipo',how:'Distribuisci sulle lunghezze evitando di appesantire le radici.',freq:'Secondo etichetta'},
  'Makeup':{when:'mattina',amount:'Poco alla volta',how:'Stratifica gradualmente e sfuma bene i bordi.',freq:'Al bisogno'},
@@ -340,6 +339,8 @@ function classifyProduct(text,categories=[]){
   if(has('fondotinta','foundation','mascara','rossetto','lipstick','blush','bronzer','correttore','concealer','eyeliner','ombretto','makeup','make up'))return'Makeup';
   if(has('eau de parfum','eau de toilette','profumo','parfum'))return'Profumo';
   if(has('shampoo','balsamo capelli','conditioner','maschera capelli','olio capelli','hair oil','capelli'))return'Capelli';
+  if(has('crema mani','hand cream','cicaplast mani','mani'))return'Mani';
+  if(has('crema piedi','foot cream','piedi','talloni'))return'Piedi';
   if(has('crema corpo','body lotion','body cream','olio corpo','body oil','anticellulite','smagliature'))return'Corpo';
   if(has('struccante','micellare','micellar','cleansing balm','balsamo detergente','olio detergente','cleansing oil','makeup remover'))return'Struccante';
   if(has('detergente','cleanser','cleansing foam','foam cleanser','spumone','mousse detergente','gel nettoyant','schiuma detergente','sapone viso','face wash'))return'Detergente';
@@ -349,7 +350,7 @@ function classifyProduct(text,categories=[]){
   if(has('trattamento mirato','spot treatment','anti imperfezioni','anti blemish','patch brufoli','acne treatment','effaclar duo','pasta purificante'))return'Trattamento mirato';
   if(has('olio viso','face oil','facial oil','dry oil','midnight recovery concentrate','olio notte'))return'Olio viso';
   if(has('siero','serum','concentrato','concentrate','elixir','ampoule','booster','drops','gocce viso'))return'Siero';
-  if(has('crema idratante','moisturizer','moisturiser','face cream','crema viso','gel crema','gel cream','lotion','balm','balsamo viso','cloud cream','ultra facial','crema notte','night cream','day cream'))return'Crema idratante';
+  if(has('crema idratante','moisturizer','moisturiser','face cream','crema viso','gel crema','gel cream','lotion','balm','baume','balsamo viso','balsamo riparatore','barrier repair','cloud cream','ultra facial','crema notte','night cream','day cream'))return'Crema idratante';
   if(has('crema','cream','gel','lozione'))return'Crema idratante';
   return'Cura viso';
 }
@@ -531,8 +532,6 @@ function renderHome(){
       return `<button class="moment-card ${momento===w?'active':''}" data-action="moment" data-when="${w}">
       <b>${w==='mattina'?'☀ Mattina':'☾ Sera'}</b><span>${list.length?list.length+' passaggi · '+done+' completati':'Routine da costruire'}</span></button>`}).join('')}
   </div>`;
-  $('tabMattina').classList.toggle('active',momento==='mattina');
-  $('tabSera').classList.toggle('active',momento==='sera');
   const list=routineProducts(momento),doneIds=(checks[todayKey()]?.[momento]||[]).map(String);
   $('routineList').innerHTML=list.length?list.map((p,i)=>{const guide=CATEGORY_GUIDE[p.tipo]||CATEGORY_GUIDE['Cura viso'];const done=doneIds.includes(String(p.id));
     return `<div class="step ${done?'done':''}">
@@ -549,7 +548,7 @@ function renderHome(){
   const expiring=prodotti.map(p=>({p,e:expiryInfo(p)})).filter(x=>x.e&&x.e.days<=30).sort((a,b)=>a.e.days-b.e.days);
   $('homeInsights').innerHTML=`
     ${missing.length?`<div class="card"><div class="section-head"><div><h2>Ti manca qualcosa?</h2><p>Le basi prima degli extra: detergente, idratante e protezione solare.</p></div></div>
-      <div class="chips">${missing.map(m=>`<button class="chip brand-chip" data-action="missing-search" data-query="${esc(m)}">Cerca ${esc(m.toLowerCase())}</button>`).join('')}</div></div>`:''}
+      <div class="chips wrap">${missing.map(m=>`<button class="chip brand-chip" data-action="missing-search" data-query="${esc(m)}">Cerca ${esc(m.toLowerCase())}</button>`).join('')}</div></div>`:''}
     ${expiring.length?`<div class="card"><h2>Da finire presto</h2>${expiring.map(({p,e})=>`<div class="notice ${e.days<0?'danger':'warn'}"><b>${esc(p.marca)} ${esc(p.nome)}</b><br>${esc(e.label)} dal momento dell’apertura.</div>`).join('')}</div>`:''}
     <div class="card flat"><div class="section-head"><div><h2>Consiglio Lumia</h2><p>${momento==='mattina'?'Al mattino vince la semplicità: detergente se serve, idratante e SPF. Gli attivi forti possono aspettare la sera.':'La sera è il momento dei trattamenti: un attivo forte alla volta, poi idratazione e recupero.'}</p></div></div>
     <button class="btn secondary" data-action="nav" data-screen="calendario">Vedi il calendario attivi</button></div>`;
@@ -588,7 +587,7 @@ function renderCollection(){
   const missing=missingBasics();
   $('missingBasics').innerHTML=missing.length?`<div class="card"><div class="section-head"><div><h2>Ti manca qualcosa?</h2><p>Prima di aggiungere l’ennesimo siero, controlla le basi.</p></div></div>
     <div class="notice warn">Nella collezione manca: <b>${esc(missing.join(', '))}</b>.</div>
-    <div class="chips">${missing.map(m=>`<button class="chip brand-chip" data-action="missing-search" data-query="${esc(m)}">Cerca ${esc(m.toLowerCase())}</button>`).join('')}</div></div>`
+    <div class="chips wrap">${missing.map(m=>`<button class="chip brand-chip" data-action="missing-search" data-query="${esc(m)}">Cerca ${esc(m.toLowerCase())}</button>`).join('')}</div></div>`
     :`<div class="card flat"><div class="notice ok" style="margin:0">✓ Hai le tre basi: detergente, crema idratante e protezione solare.</div></div>`;
   const source=collectionTab==='collection'?prodotti:wishlist;
   const brands=['Tutti',...new Set(source.map(p=>p.marca))].sort((a,b)=>a==='Tutti'?-1:b==='Tutti'?1:a.localeCompare(b,'it'));
@@ -665,7 +664,7 @@ function renderProfile(){
     :'<p class="muted">Rispondi a tutte le domande per completare il profilo.</p>';
   const goals=['Luminosità','Macchie','Brufoli','Rossori','Rughe','Idratazione','Pori'];
   $('preferences').innerHTML=`
-    <label>Obiettivi principali</label><div class="chips">${goals.map(g=>`<button class="chip ${(prefs.goals||[]).includes(g)?'active':''}" data-action="goal" data-value="${esc(g)}">${esc(g)}</button>`).join('')}</div>
+    <label>Obiettivi principali</label><div class="chips wrap">${goals.map(g=>`<button class="chip ${(prefs.goals||[]).includes(g)?'active':''}" data-action="goal" data-value="${esc(g)}">${esc(g)}</button>`).join('')}</div>
     <div class="form-grid">
       <div><label>Budget indicativo</label><select id="prefBudget">
         <option value="" ${!prefs.budget?'selected':''}>Nessun limite</option>
@@ -766,7 +765,7 @@ function normalizeOffer(raw,query,sourceType='live'){
   const price=parsePrice(raw.prezzo??raw.price??raw.sale_price);
   const category=normalizeCategory(raw.tipo||raw.category||raw.product_type||'',title+' '+(raw.descrizione||raw.description||''));
   return{id:raw.id||uid(),titolo:title,nome:name,marca:brand,tipo:category,
-    attivi:raw.attivi||activesFrom(title+' '+(raw.ingredienti||raw.description||raw.descrizione||'')),
+    attivi:activesFrom(raw.attivi||(sourceType==='live'?title:title+' '+(raw.ingredienti||raw.description||raw.descrizione||''))),
     prezzo:price,ml:mlObj?.label||raw.ml||'',mlValue:mlObj?.value||null,mlUnit:mlObj?.unit||'',
     sito:raw.sito||raw.shop||raw.negozio||'Fonte online',url:safeUrl(raw.url||raw.fonte||raw.link||''),
     immagine:safeUrl(raw.immagine||raw.image||raw.image_link||''),ufficiale:!!raw.ufficiale,
@@ -836,7 +835,10 @@ function renderSearch(){
   if(!groups.length){$('searchResults').innerHTML=`<div class="empty"><span class="symbol">○</span>Nessun risultato convincente per “${esc(searchQuery)}”.<br>Prova con brand e nome completo, oppure aggiungilo a mano.
     <div class="actions"><button class="btn secondary" data-action="add-search-name">Aggiungi con questo nome</button>
     <button class="btn ghost" data-action="nav" data-screen="prodotti">Aggiungi a mano</button></div></div>`;return}
-  const byBrand=new Map();groups.forEach((g,i)=>{if(!byBrand.has(g.marca))byBrand.set(g.marca,[]);byBrand.get(g.marca).push({...g,index:i})});
+  const priceAnomalies=new Set();
+  groups.forEach((g,i)=>{const core=g.key.split('|').slice(0,2).join('|');
+    if(g.mlValue&&g.best.prezzo&&groups.some(other=>other!==g&&other.key.split('|').slice(0,2).join('|')===core&&other.mlValue&&other.mlValue<g.mlValue&&other.best.prezzo>g.best.prezzo))priceAnomalies.add(i)});
+  const byBrand=new Map();groups.forEach((g,i)=>{if(!byBrand.has(g.marca))byBrand.set(g.marca,[]);byBrand.get(g.marca).push({...g,index:i,priceAnomaly:priceAnomalies.has(i)})});
   $('searchResults').innerHTML=[...byBrand.entries()].map(([brand,items])=>{
     const min=Math.min(...items.map(g=>g.best.prezzo??9999));
     return `<div class="brand-group"><div class="brand-head"><h3>${esc(brand)}</h3><span>${items.length} ${items.length===1?'prodotto':'prodotti'}${min<9999?'<br>da '+money(min):''}</span></div>
@@ -850,7 +852,7 @@ function renderSearch(){
         ${suitability(p)?`<p class="small" style="margin:4px 0">${esc(suitability(p))}</p>`:''}
       </div></div>
       <div class="price-row"><div class="price">${money(g.best.prezzo)} ${unit?`<small>${money(unit)} / 100 ${esc(g.mlUnit||'ml')}</small>`:''}</div>
-      <span class="best">Miglior prezzo</span></div>
+      <span class="${g.priceAnomaly?'tag gold':'best'}">${g.priceAnomaly?'Prezzo da ricontrollare':g.offers.length>1?'Miglior prezzo tra '+g.offers.length+' offerte':'Prezzo trovato'}</span></div>
       <div class="offers">${g.offers.map((o,j)=>`<div class="offer"><span>${j===0?'★ ':''}${esc(o.sito)}${o.ufficiale?' · ufficiale':''}</span>
         <span><b>${money(o.prezzo)}</b> ${o.url?`· <a href="${esc(o.url)}" target="_blank" rel="noopener">Apri</a>`:''}</span></div>`).join('')}</div>
       <div class="actions"><button class="btn" data-action="add-group" data-index="${g.index}">＋ Alla collezione</button>
