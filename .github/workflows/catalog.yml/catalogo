@@ -1,0 +1,39 @@
+name: Aggiorna catalogo gratuito Lumia
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5,17 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lumia-catalog
+  cancel-in-progress: false
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test pipeline
+        working-directory: catalog
+        run: python -m unittest -v test_build_catalog.py
+      - name: Costruisci catalogo da fonti gratuite
+        run: python catalog/build_catalog.py --max-per-shop 350 --delay 1.1
+      - name: Pubblica catalogo aggiornato
+        run: |
+          if git diff --quiet -- catalog.json; then
+            echo "Catalogo invariato"
+            exit 0
+          fi
+          git config user.name "Lumia Catalog Bot"
+          git config user.email "actions@github.com"
+          git add catalog.json
+          git commit -m "Aggiorna catalogo gratuito Lumia"
+          git push
