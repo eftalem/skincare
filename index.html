@@ -121,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 8.1 · Beauty routine intelligente</div>
+        <div class="version">Versione 8.2 · Beauty routine intelligente</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -251,7 +251,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='8.1';
+const APP_VERSION='8.2';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -782,15 +782,51 @@ function relevance(offer,query){
   if(offer.sourceType==='feed')score+=3;
   return Math.round(score);
 }
-function offerKey(o){
-  const core=norm(o.nome).replace(/\b\d+(?: \d+)?\s*(ml|g)\b/g,'').replace(/\b(viso|face|facial|crema|cream|siero|serum|detergente|cleanser|tonico|toner)\b/g,'').replace(/\s+/g,' ').trim();
-  return norm(o.marca)+'|'+core+'|'+(o.mlValue||'');
+function coreTokens(name,brand){
+  const synonyms={levres:'labbra',lip:'labbra',labbra:'labbra',lavant:'detergente',cleanser:'detergente',cleansing:'detergente',detergente:'detergente',baume:'balsamo',balm:'balsamo',balsamo:'balsamo'};
+  const generic=new Set(['crema','gel','viso','face','skin','pelle','trattamento','treatment','prodotto','product','nuovo','new','originale','ufficiale','formato','confezione','ml','g','gr','oz','per','con','senza','di','del','della','il','la','le','e','a','da','in']);
+  const brandWords=new Set(norm(brand).split(' ').filter(Boolean));
+  return [...new Set(norm(name).replace(/\b\d+(?:[.,]\d+)?\s*(ml|g|gr|oz)\b/g,' ').split(' ')
+    .map(w=>synonyms[w]||w).filter(w=>w&&!brandWords.has(w)&&!generic.has(w)))];
 }
+function tokenSimilarity(a,b){
+  if(!a.length||!b.length)return 0;
+  const setB=new Set(b),common=a.filter(w=>setB.has(w)).length;
+  return common/Math.max(a.length,b.length);
+}
+function sameVariantNumbers(a,b){
+  const nums=x=>x.filter(w=>/\d/.test(w)).sort().join('|');
+  return nums(a)===nums(b);
+}
+function offerKey(o){return norm(o.marca)+'|'+coreTokens(o.nome,o.marca).sort().join(' ')+'|'+(o.mlValue||'')}
 function groupOffers(offers){
-  const map=new Map();
-  offers.forEach(o=>{const k=offerKey(o);if(!map.has(k))map.set(k,{key:k,marca:o.marca,nome:o.nome,tipo:o.tipo,attivi:o.attivi,ml:o.ml,mlValue:o.mlValue,mlUnit:o.mlUnit,immagine:o.immagine,offers:[],score:o.score});
-    const g=map.get(k);g.offers.push(o);g.score=Math.max(g.score,o.score);if(!g.immagine&&o.immagine)g.immagine=o.immagine;if(!g.attivi&&o.attivi)g.attivi=o.attivi});
-  return [...map.values()].map(g=>{g.offers.sort((a,b)=>(a.prezzo??9999)-(b.prezzo??9999));g.best=g.offers[0];return g});
+  const groups=[];
+  [...offers].sort((a,b)=>(b.score||0)-(a.score||0)).forEach(o=>{
+    const tokens=coreTokens(o.nome,o.marca);
+    let g=groups.find(x=>norm(x.marca)===norm(o.marca)&&x.tipo===o.tipo&&(x.mlValue||null)===(o.mlValue||null)
+      &&sameVariantNumbers(x.tokens,tokens)&&(tokenSimilarity(x.tokens,tokens)>=.58||tokens.every(w=>x.tokens.includes(w))||x.tokens.every(w=>tokens.includes(w))));
+    if(!g){g={key:offerKey(o),marca:o.marca,nome:o.nome,tipo:o.tipo,ml:o.ml,mlValue:o.mlValue,img:o.img,attivi:o.attivi,tokens,offers:[],score:o.score||0};groups.push(g)}
+    if(!g.img&&o.img)g.img=o.img;
+    if(!g.attivi&&o.attivi)g.attivi=o.attivi;
+    g.score=Math.max(g.score,o.score||0);g.offers.push(o);
+  });
+  groups.forEach(g=>{g.offers.sort((a,b)=>(a.prezzo??1e9)-(b.prezzo??1e9));g.best=g.offers[0];
+    g.unitPrice=g.best.prezzo&&g.mlValue?g.best.prezzo/g.mlValue*100:null});
+  return groups.sort((a,b)=>b.score-a.score||(a.best.prezzo??1e9)-(b.best.prezzo??1e9));
+}
+function priceAnomaliesFor(groups){
+  const anomalies=new Set();
+  groups.forEach((g,i)=>{
+    if(!g.mlValue||!g.best.prezzo)return;
+    const gTokens=g.tokens||coreTokens(g.nome,g.marca);
+    const smallerCostsMore=groups.some(other=>{
+      if(other===g||norm(other.marca)!==norm(g.marca)||other.tipo!==g.tipo||!other.mlValue||other.mlValue>=g.mlValue||!(other.best.prezzo>g.best.prezzo))return false;
+      const otherTokens=other.tokens||coreTokens(other.nome,other.marca);
+      return sameVariantNumbers(otherTokens,gTokens)&&tokenSimilarity(otherTokens,gTokens)>=.5;
+    });
+    if(smallerCostsMore)anomalies.add(i);
+  });
+  return anomalies;
 }
 function renderSearch(){
   renderSearchSuggestions();
@@ -835,9 +871,7 @@ function renderSearch(){
   if(!groups.length){$('searchResults').innerHTML=`<div class="empty"><span class="symbol">○</span>Nessun risultato convincente per “${esc(searchQuery)}”.<br>Prova con brand e nome completo, oppure aggiungilo a mano.
     <div class="actions"><button class="btn secondary" data-action="add-search-name">Aggiungi con questo nome</button>
     <button class="btn ghost" data-action="nav" data-screen="prodotti">Aggiungi a mano</button></div></div>`;return}
-  const priceAnomalies=new Set();
-  groups.forEach((g,i)=>{const core=g.key.split('|').slice(0,2).join('|');
-    if(g.mlValue&&g.best.prezzo&&groups.some(other=>other!==g&&other.key.split('|').slice(0,2).join('|')===core&&other.mlValue&&other.mlValue<g.mlValue&&other.best.prezzo>g.best.prezzo))priceAnomalies.add(i)});
+  const priceAnomalies=priceAnomaliesFor(groups);
   const byBrand=new Map();groups.forEach((g,i)=>{if(!byBrand.has(g.marca))byBrand.set(g.marca,[]);byBrand.get(g.marca).push({...g,index:i,priceAnomaly:priceAnomalies.has(i)})});
   $('searchResults').innerHTML=[...byBrand.entries()].map(([brand,items])=>{
     const min=Math.min(...items.map(g=>g.best.prezzo??9999));
@@ -902,7 +936,7 @@ async function searchProducts(query){
   $('searchInput').value=query;renderSearch();
   recentSearches=[query,...recentSearches.filter(q=>norm(q)!==norm(query))].slice(0,6);saveAll();
   const cache=readJSON('skincareSearchCache',null);
-  if(cache&&norm(cache.query)===norm(query)&&Date.now()-cache.at<6*3600000&&Array.isArray(cache.offers)){
+  if(cache&&cache.version===APP_VERSION&&norm(cache.query)===norm(query)&&Date.now()-cache.at<6*3600000&&Array.isArray(cache.offers)){
     searchOffers=cache.offers;searchLoading=false;searchSourceNote='Risultati salvati di recente, aggiornamento in corso…';renderSearch();
   }
   const started=performance.now();
@@ -924,7 +958,7 @@ async function searchProducts(query){
   const seconds=((performance.now()-started)/1000).toFixed(1).replace('.',',');
   const shops=[...new Set(searchOffers.map(o=>o.sito))];
   searchSourceNote=searchOffers.length?`${searchOffers.length} offerte da ${shops.length} fonti · ${seconds} secondi · prezzi letti ora.`:'Nessuna fonte ha restituito un risultato abbastanza pertinente.';
-  localStorage.setItem('skincareSearchCache',JSON.stringify({query,at:Date.now(),offers:searchOffers}));
+  localStorage.setItem('skincareSearchCache',JSON.stringify({version:APP_VERSION,query,at:Date.now(),offers:searchOffers}));
   renderSearch();
 }
 function productFromGroup(g,offer=g.best){
@@ -1163,11 +1197,12 @@ async function init(){
   try{
     const [state,storedFeed,legacy]=await Promise.all([idbGet('state'),idbGet('feedProducts'),idbGet('prodotti')]);
     const localUpdated=Number(localStorage.getItem('skincareUpdatedAt')||0);
-    if(state&&state.updatedAt>localUpdated){
+    if(state&&state.updatedAt>localUpdated&&((state.prodotti||[]).length||!prodotti.length)){
       prodotti=(state.prodotti||[]).map(normalizeProduct);routineSel=state.routineSel||routineSel;pelle=state.pelle||{};
       wishlist=(state.wishlist||[]).map(normalizeProduct);checks=state.checks||{};recentSearches=state.recentSearches||[];
       prefs=state.prefs||prefs;feedMeta=state.feedMeta||feedMeta;
-    }else if(!prodotti.length&&Array.isArray(legacy)&&legacy.length){
+    }
+    if(!prodotti.length&&Array.isArray(legacy)&&legacy.length){
       prodotti=legacy.map(normalizeProduct);
     }
     if(Array.isArray(storedFeed))feedProducts=storedFeed;
