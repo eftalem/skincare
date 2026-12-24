@@ -121,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 9.5 · Ricerca web</div>
+        <div class="version">Versione 9.6 · Ricerca web</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -253,7 +253,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='9.5';
+const APP_VERSION='9.6';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -844,7 +844,7 @@ function groupOffers(offers){
       const sameSize=(x.mlValue||null)===(o.mlValue||null)||!x.mlValue||!o.mlValue;
       if(!sameSize)return false;
       const subset=tokens.length&&x.tokens.length&&(tokens.every(w=>x.tokens.includes(w))||x.tokens.every(w=>tokens.includes(w)));
-      return subset||(x.tipo===o.tipo&&tokenSimilarity(x.tokens,tokens)>=.58);
+      return subset||tokenOverlap(x.tokens,tokens)>=.66||(x.tipo===o.tipo&&tokenSimilarity(x.tokens,tokens)>=.58);
     });
     if(!g){g={key:offerKey(o),marca:o.marca,nome:o.nome,tipo:o.tipo,ml:o.ml,mlValue:o.mlValue,img:o.immagine,attivi:o.attivi,tokens,offers:[],score:o.score||0};groups.push(g)}
     if(!g.img&&o.immagine)g.img=o.immagine;if(!g.ml&&o.ml){g.ml=o.ml;g.mlValue=o.mlValue}
@@ -950,7 +950,7 @@ function jsonp(url,timeout=30000){
 }
 async function fetchBackend(query){
   if(!window.SKINCARE_SERVER_URL)return[];
-  const data=await jsonp(window.SKINCARE_SERVER_URL+'?q='+encodeURIComponent(query));
+  const data=await Promise.race([jsonp(window.SKINCARE_SERVER_URL+'?q='+encodeURIComponent(query)),new Promise(r=>setTimeout(()=>r({risultati:[]}),14000))]);
   return (data.risultati||[]).map(r=>normalizeOffer(r,query,'live')).filter(Boolean);
 }
 async function fetchWithTimeout(url,options={},timeout=9000){
