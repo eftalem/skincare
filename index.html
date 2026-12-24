@@ -121,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 8.6 · Catalogo gratuito</div>
+        <div class="version">Versione 8.7 · Catalogo gratuito</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -253,7 +253,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='8.6';
+const APP_VERSION='8.7';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -937,7 +937,8 @@ async function fetchCurated(query){
   try{
     const cat=await (await fetchWithTimeout('prodotti-it.json?v='+APP_VERSION,{cache:'no-store'},6000)).json();
     return cat.map(x=>normalizeOffer({titolo:x.marca+' '+x.nome,marca:x.marca,tipo:x.tipo,attivi:x.attivi,prezzo:x.prezzo,
-      sito:'Catalogo Lumia',url:x.fonte,descrizione:x.note},query,'curated')).filter(Boolean);
+      ml:(x.note||'').match(/\d+(?:[.,]\d+)?\s*(?:ml|g)\b/i)?.[0]||'',
+      sito:x.marca+' ufficiale',ufficiale:true,url:x.fonte,descrizione:x.note},query,'curated')).filter(Boolean);
   }catch(e){return[]}
 }
 async function fetchCatalog(query){
