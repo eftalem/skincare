@@ -121,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 8.2 · Beauty routine intelligente</div>
+        <div class="version">Versione 8.3 · Beauty routine intelligente</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -251,7 +251,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='8.2';
+const APP_VERSION='8.3';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -794,6 +794,11 @@ function tokenSimilarity(a,b){
   const setB=new Set(b),common=a.filter(w=>setB.has(w)).length;
   return common/Math.max(a.length,b.length);
 }
+function tokenOverlap(a,b){
+  if(!a.length||!b.length)return 0;
+  const setB=new Set(b),common=a.filter(w=>setB.has(w)).length;
+  return common>=2?common/Math.min(a.length,b.length):0;
+}
 function sameVariantNumbers(a,b){
   const nums=x=>x.filter(w=>/\d/.test(w)).sort().join('|');
   return nums(a)===nums(b);
@@ -822,7 +827,7 @@ function priceAnomaliesFor(groups){
     const smallerCostsMore=groups.some(other=>{
       if(other===g||norm(other.marca)!==norm(g.marca)||other.tipo!==g.tipo||!other.mlValue||other.mlValue>=g.mlValue||!(other.best.prezzo>g.best.prezzo))return false;
       const otherTokens=other.tokens||coreTokens(other.nome,other.marca);
-      return sameVariantNumbers(otherTokens,gTokens)&&tokenSimilarity(otherTokens,gTokens)>=.5;
+      return sameVariantNumbers(otherTokens,gTokens)&&tokenOverlap(otherTokens,gTokens)>=.66;
     });
     if(smallerCostsMore)anomalies.add(i);
   });
