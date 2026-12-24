@@ -3,13 +3,15 @@
     {
       "enabled": true,
       "name": "Tuttofarma",
-      "origin": "https://www.tuttofarma.it"
+      "origin": "https://www.tuttofarma.it",
+      "maxPerRun": 200
     },
     {
       "enabled": true,
       "name": "PromoFarma",
       "origin": "https://www.promofarma.com",
-      "localePath": "/it/"
+      "localePath": "/it/",
+      "maxPerRun": 200
     },
     {
       "enabled": false,
@@ -21,26 +23,26 @@
       "enabled": true,
       "name": "Farmasave",
       "origin": "https://www.farmasave.it",
-      "maxPerRun": 150
+      "maxPerRun": 100
     },
     {
       "enabled": true,
       "name": "eFarma",
       "origin": "https://www.efarma.com",
-      "maxPerRun": 150
+      "maxPerRun": 100
     },
     {
       "enabled": true,
       "name": "Mi-Farma",
       "origin": "https://www.mi-farma.it",
       "rootSlug": true,
-      "maxPerRun": 150
+      "maxPerRun": 100
     },
     {
       "enabled": true,
       "name": "1000Farmacie",
       "origin": "https://www.1000farmacie.it",
-      "maxPerRun": 150
+      "maxPerRun": 100
     },
     {
       "enabled": false,

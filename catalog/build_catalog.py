@@ -120,7 +120,7 @@ class ShopCrawler:
     def allowed(self, url: str) -> bool:
         return self.robots.can_fetch(USER_AGENT, url)
 
-    def sitemap_urls(self, max_sitemaps: int = 40) -> list[tuple[str, str]]:
+    def sitemap_urls(self, max_sitemaps: int = 15) -> list[tuple[str, str]]:
         # Sitemaps declared in robots.txt are published for crawlers, so fetch
         # them even when their technical path is otherwise disallowed.
         queue = list(dict.fromkeys(self.sitemaps))
@@ -327,7 +327,7 @@ def extract_product(html_text: str, url: str, shop_name: str) -> dict | None:
     return None
 
 
-def enrich_open_beauty_facts(offers: list[dict], delay: float, cap: int = 80) -> int:
+def enrich_open_beauty_facts(offers: list[dict], delay: float, cap: int = 40) -> int:
     enriched = 0
     for offer in offers:
         ean = offer.get("ean") or ""
