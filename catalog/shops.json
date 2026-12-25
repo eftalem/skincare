@@ -52,53 +52,57 @@
   },
   {
    "name": "Douglas",
-   "domain": "douglas.it",
-   "enabled": true,
-   "maxPerRun": 60
+   "enabled": false,
+   "maxPerRun": 60,
+   "origin": "https://www.douglas.it",
+   "note": "Robots/sitemap 403 il 2026-12-25: catalogo disattivato, resta la ricerca live/web. Nessun aggiramento."
   },
   {
    "name": "Sephora",
-   "domain": "sephora.it",
-   "enabled": true,
-   "maxPerRun": 60
+   "enabled": false,
+   "maxPerRun": 60,
+   "origin": "https://www.sephora.it",
+   "note": "Robots/sitemap 403 il 2026-12-25: catalogo disattivato, resta la ricerca live/web. Nessun aggiramento."
   },
   {
    "name": "Pinalli",
-   "domain": "pinalli.it",
-   "enabled": true,
-   "maxPerRun": 60
+   "enabled": false,
+   "maxPerRun": 60,
+   "origin": "https://www.pinalli.it",
+   "note": "Robots/sitemap 403 il 2026-12-25: catalogo disattivato, resta la ricerca live/web. Nessun aggiramento."
   },
   {
    "name": "Bottega Verde",
-   "domain": "bottegaverde.com",
    "enabled": true,
    "localePath": "/it-it/",
-   "maxPerRun": 60
+   "maxPerRun": 60,
+   "origin": "https://www.bottegaverde.com"
   },
   {
    "name": "Redcare",
-   "domain": "redcare.it",
    "enabled": true,
-   "maxPerRun": 60
+   "maxPerRun": 60,
+   "origin": "https://www.redcare.it"
   },
   {
    "name": "Marionnaud",
-   "domain": "marionnaud.it",
-   "enabled": true,
-   "maxPerRun": 60
+   "enabled": false,
+   "maxPerRun": 60,
+   "origin": "https://www.marionnaud.it",
+   "note": "Robots/sitemap 403 il 2026-12-25: catalogo disattivato, resta la ricerca live/web. Nessun aggiramento."
   },
   {
    "name": "KIKO",
-   "domain": "kikocosmetics.com",
    "enabled": true,
    "localePath": "/it-it/",
-   "maxPerRun": 60
+   "maxPerRun": 60,
+   "origin": "https://www.kikocosmetics.com"
   },
   {
    "name": "Yves Rocher",
-   "domain": "yves-rocher.it",
    "enabled": true,
-   "maxPerRun": 60
+   "maxPerRun": 60,
+   "origin": "https://www.yves-rocher.it"
   }
  ]
 }

@@ -58,7 +58,7 @@ def norm(value: object) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
 
 
-def fetch(url: str, timeout: int = 30, max_bytes: int = 12_000_000) -> bytes:
+def fetch(url: str, timeout: int = 15, max_bytes: int = 12_000_000) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         data = response.read(max_bytes + 1)
@@ -74,10 +74,21 @@ def fetch_text(url: str) -> str:
     return data.decode("utf-8", "replace")
 
 
+def shop_origin(shop: dict) -> str:
+    origin = str(shop.get("origin") or "").strip()
+    if not origin and shop.get("domain"):
+        origin = "https://www." + str(shop["domain"]).strip().lstrip(".")
+    if origin and not origin.startswith(("http://", "https://")):
+        origin = "https://" + origin
+    return origin.rstrip("/")
+
+
 class ShopCrawler:
     def __init__(self, shop: dict, delay: float):
         self.shop = shop
-        self.origin = shop["origin"].rstrip("/")
+        self.origin = shop_origin(shop)
+        if not self.origin:
+            raise ValueError(f"negozio senza origin/domain: {shop.get('name')}")
         self.delay = max(delay, 0.2)
         self.last_fetch = 0.0
         self.robots = urllib.robotparser.RobotFileParser()
@@ -120,7 +131,7 @@ class ShopCrawler:
     def allowed(self, url: str) -> bool:
         return self.robots.can_fetch(USER_AGENT, url)
 
-    def sitemap_urls(self, max_sitemaps: int = 15) -> list[tuple[str, str]]:
+    def sitemap_urls(self, max_sitemaps: int = 15, deadline: float | None = None) -> list[tuple[str, str]]:
         # Sitemaps declared in robots.txt are published for crawlers, so fetch
         # them even when their technical path is otherwise disallowed.
         queue = list(dict.fromkeys(self.sitemaps))
@@ -128,6 +139,9 @@ class ShopCrawler:
         urls: list[tuple[str, str]] = []
         beauty_terms = ("cosmetici", "bellezza", "beauty", "skincare", "viso", "corpo", "capelli", "dermocosmetici")
         while queue and len(seen_sitemaps) < max_sitemaps:
+            if deadline is not None and time.monotonic() > deadline:
+                self.errors.append("sitemap: budget negozio raggiunto, uso gli URL gia trovati")
+                break
             # Prefer product sitemaps for beauty categories; skip brand/category files.
             queue.sort(key=lambda item: (
                 0 if "product" in item.lower() and any(term in item.lower() for term in beauty_terms)
@@ -327,9 +341,11 @@ def extract_product(html_text: str, url: str, shop_name: str) -> dict | None:
     return None
 
 
-def enrich_open_beauty_facts(offers: list[dict], delay: float, cap: int = 40) -> int:
+def enrich_open_beauty_facts(offers: list[dict], delay: float, cap: int = 40, deadline: float | None = None) -> int:
     enriched = 0
     for offer in offers:
+        if deadline is not None and time.monotonic() > deadline:
+            break
         ean = offer.get("ean") or ""
         if enriched >= cap or not (8 <= len(ean) <= 14) or offer.get("ingredienti"):
             continue
@@ -337,7 +353,7 @@ def enrich_open_beauty_facts(offers: list[dict], delay: float, cap: int = 40) ->
         url = f"https://world.openbeautyfacts.org/api/v2/product/{ean}.json?fields={fields}"
         try:
             time.sleep(max(delay, 0.4))
-            payload = json.loads(fetch_text(url))
+            payload = json.loads(fetch(url, timeout=8).decode("utf-8", "replace"))
             product = payload.get("product") or {}
             if not product:
                 continue
@@ -370,6 +386,7 @@ def main() -> int:
     parser.add_argument("--delay", type=float, default=1.1)
     parser.add_argument("--keep-days", type=int, default=21)
     parser.add_argument("--time-budget", type=int, default=2400, help="Stop gracefully and save partial catalogue after N seconds")
+    parser.add_argument("--per-shop-budget", type=int, default=480, help="Max seconds for a single shop")
     args = parser.parse_args()
 
     config = json.loads(args.shops.read_text(encoding="utf-8"))
@@ -385,60 +402,92 @@ def main() -> int:
     deadline = time.monotonic() + args.time_budget
     source_reports = []
 
-    for shop in config.get("shops", []):
-        if not shop.get("enabled", True):
-            continue
+    def save_partial(enriched: int = 0) -> list[dict]:
+        offers = []
+        for item in by_url.values():
+            try:
+                updated = datetime.fromisoformat(str(item.get("updatedAt", "")).replace("Z", "+00:00"))
+            except ValueError:
+                updated = datetime.now(timezone.utc)
+            if updated >= cutoff:
+                offers.append(item)
+        offers.sort(key=lambda item: (norm(item.get("marca")), norm(item.get("titolo")), item.get("prezzo") or 9999))
+        payload = {
+            "generatedAt": now_iso(),
+            "currency": "EUR",
+            "attribution": "Prezzi e disponibilità dalle pagine pubbliche dei negozi; arricchimento prodotto Open Beauty Facts (ODbL) quando presente.",
+            "sources": source_reports,
+            "openBeautyFactsEnriched": enriched,
+            "offers": offers,
+        }
+        args.output.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        return offers
+
+    enabled = [shop for shop in config.get("shops", []) if shop.get("enabled", True)]
+    # Shops with the fewest offers in the catalogue go first, so new or
+    # previously failing shops are covered before the time budget runs out
+    # and coverage rotates naturally between runs.
+    existing_counts: dict[str, int] = {}
+    for item in by_url.values():
+        existing_counts[item.get("sito")] = existing_counts.get(item.get("sito"), 0) + 1
+    enabled.sort(key=lambda shop: existing_counts.get(shop["name"], 0))
+
+    for shop in enabled:
         if time.monotonic() > deadline:
             print(f"Budget tempo raggiunto: salto {shop['name']} e salvo il parziale")
+            source_reports.append({"name": shop["name"], "sitemaps": [], "discoveredProductUrls": 0,
+                                   "checked": 0, "found": 0, "errors": ["saltato: budget tempo"]})
             continue
-        crawler = ShopCrawler(shop, args.delay)
-        crawler.load_robots()
-        discovered = [url for url, source in crawler.sitemap_urls() if crawler.allowed(url) and is_product_url(url, source, bool(shop.get("rootSlug")))]
-        # Refresh never-seen and oldest pages first; the catalogue grows over runs.
-        discovered.sort(key=lambda url: by_url.get((shop["name"], url), {}).get("updatedAt", ""))
+        # No single shop may eat the whole run.
+        shop_deadline = min(deadline, time.monotonic() + args.per_shop_budget)
         checked = found = 0
-        for url in discovered[: int(shop.get("maxPerRun", args.max_per_shop))]:
-            if time.monotonic() > deadline:
-                print(f"Budget tempo raggiunto in {shop['name']}: salvo il parziale")
-                break
-            checked += 1
-            try:
-                product = extract_product(crawler.polite_fetch_text(url), url, shop["name"])
-            except Exception as exc:
-                crawler.errors.append(f"page {url}: {exc}")
+        discovered: list[str] = []
+        crawler = None
+        try:
+            crawler = ShopCrawler(shop, args.delay)
+            crawler.load_robots()
+            discovered = [url for url, source in crawler.sitemap_urls(deadline=shop_deadline) if crawler.allowed(url) and is_product_url(url, source, bool(shop.get("rootSlug")))]
+            # Refresh never-seen and oldest pages first; the catalogue grows over runs.
+            discovered.sort(key=lambda url: by_url.get((shop["name"], url), {}).get("updatedAt", ""))
+            for url in discovered[: int(shop.get("maxPerRun", args.max_per_shop))]:
+                if time.monotonic() > shop_deadline:
+                    print(f"Budget negozio raggiunto in {shop['name']}: passo al prossimo")
+                    break
+                checked += 1
+                try:
+                    product = extract_product(crawler.polite_fetch_text(url), url, shop["name"])
+                except Exception as exc:
+                    crawler.errors.append(f"page {url}: {exc}")
+                    continue
+                if product:
+                    by_url[(shop["name"], product["url"])] = product
+                    found += 1
+        except Exception as exc:  # One broken/slow/blocked shop never kills the run.
+            print(f"{shop['name']}: errore negozio ignorato: {exc}")
+            if crawler is not None:
+                crawler.errors.append(f"shop: {exc}")
+            else:
+                source_reports.append({"name": shop["name"], "sitemaps": [], "discoveredProductUrls": 0,
+                                       "checked": 0, "found": 0, "errors": [f"shop: {exc}"]})
+                save_partial()
                 continue
-            if product:
-                by_url[(shop["name"], product["url"])] = product
-                found += 1
         source_reports.append({
             "name": shop["name"],
-            "sitemaps": crawler.sitemaps,
+            "sitemaps": crawler.sitemaps if crawler else [],
             "discoveredProductUrls": len(discovered),
             "checked": checked,
             "found": found,
-            "errors": crawler.errors[:12],
+            "errors": (crawler.errors[:12] if crawler else []),
         })
         print(f"{shop['name']}: {len(discovered)} URL prodotto, {checked} controllate, {found} offerte")
+        save_partial()  # Partial progress is on disk after every shop.
 
-    offers = []
-    for item in by_url.values():
-        try:
-            updated = datetime.fromisoformat(str(item.get("updatedAt", "")).replace("Z", "+00:00"))
-        except ValueError:
-            updated = datetime.now(timezone.utc)
-        if updated >= cutoff:
-            offers.append(item)
-    offers.sort(key=lambda item: (norm(item.get("marca")), norm(item.get("titolo")), item.get("prezzo") or 9999))
-    enriched = enrich_open_beauty_facts(offers, args.delay)
-    payload = {
-        "generatedAt": now_iso(),
-        "currency": "EUR",
-        "attribution": "Prezzi e disponibilità dalle pagine pubbliche dei negozi; arricchimento prodotto Open Beauty Facts (ODbL) quando presente.",
-        "sources": source_reports,
-        "openBeautyFactsEnriched": enriched,
-        "offers": offers,
-    }
-    args.output.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    offers = save_partial()
+    enriched = 0
+    if time.monotonic() < deadline:
+        enriched = enrich_open_beauty_facts(offers, args.delay, deadline=deadline)
+        if enriched:
+            offers = save_partial(enriched)
     print(f"Catalogo: {len(offers)} offerte, {enriched} arricchite da Open Beauty Facts -> {args.output}")
     return 0
 

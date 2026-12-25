@@ -1,6 +1,6 @@
 import unittest
 
-from build_catalog import availability_from_text, availability_label, extract_product, is_product_url, parse_price
+from build_catalog import ShopCrawler, availability_from_text, availability_label, extract_product, is_product_url, parse_price, shop_origin
 
 
 class CatalogTests(unittest.TestCase):
@@ -45,6 +45,15 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(availability_label("https://schema.org/LimitedAvailability"), "Disponibilità limitata")
         self.assertEqual(availability_from_text("<p>Ampia disponibilità</p>"), "Disponibile")
         self.assertEqual(availability_from_text("<p>Solo 6 unità a questo prezzo</p>"), "Disponibilità limitata")
+
+
+    def test_shop_origin_from_domain(self):
+        # Regression: shops added with only "domain" crashed the whole run
+        # with KeyError 'origin' after ~22 minutes, saving nothing.
+        self.assertEqual(shop_origin({"name": "X", "domain": "example.it"}), "https://www.example.it")
+        self.assertEqual(shop_origin({"name": "X", "origin": "https://www.example.it/"}), "https://www.example.it")
+        crawler = ShopCrawler({"name": "X", "domain": "example.it"}, 1.1)
+        self.assertEqual(crawler.origin, "https://www.example.it")
 
 
 if __name__ == "__main__":
