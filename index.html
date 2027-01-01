@@ -121,7 +121,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
       <div>
         <h1>LUMIA</h1>
         <p>La tua skincare, senza confusione</p>
-        <div class="version">Versione 9.7 · Ricerca web</div>
+        <div class="version">Versione 9.8 · Ricerca web</div>
       </div>
     </div>
     <button class="profile-chip" data-action="nav" data-screen="pelle" id="profileChip">La mia pelle</button>
@@ -253,7 +253,7 @@ nav button span{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const APP_VERSION='9.7';
+const APP_VERSION='9.8';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -270,7 +270,8 @@ const parseMl=v=>{const s=String(v||'');
   const total=/\d+\s*[x×]/.test(s.slice(0,s.indexOf(multi[0])+multi[0].length))&&multi[0].match(/^\d+\s*[x×]/)?a*b:a*parseFloat(multi[3]);
   return{value:total,unit,label:String(total).replace('.',',')+' '+unit}}
  const m=s.match(/(\d+(?:[.,]\d+)?)\s*(ml|g)\b/i);return m?{value:parseFloat(m[1].replace(',','.')),unit:m[2].toLowerCase(),label:m[1].replace('.',',')+' '+m[2].toLowerCase()}:null};
-const titleCase=t=>String(t||'').trim().replace(/\s+/g,' ');
+const decodeEntities=t=>String(t||'').replace(/&#x([0-9a-f]+);/gi,(m,x)=>String.fromCodePoint(parseInt(x,16))).replace(/&#(\d+);/g,(m,x)=>String.fromCodePoint(+x)).replace(/&quot;/gi,'"').replace(/&apos;/gi,"'").replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&nbsp;/gi,' ');
+const titleCase=t=>decodeEntities(t).trim().replace(/\s+/g,' ');
 
 const BRANDS=['La Roche-Posay','Paula’s Choice',"Paula's Choice",'The Ordinary','The Inkey List','Beauty of Joseon','Some By Mi','Haruharu Wonder','Pyunkang Yul','Mary&May','Geek & Gorgeous','Transparent Lab','Revolution Skincare','Estée Lauder','L’Oréal Paris',"L'Oreal Paris",'Kiehl’s',"Kiehl's",'SKIN1004','Skin1004','VeraLab','CeraVe','Medik8','SkinCeuticals','Clinique','Lancôme','Lancome','Dior','Chanel','Nivea','Garnier','Vichy','Avène','Avene','Bioderma','Eucerin','Rilastil','Collistar','KIKO Milano','Sephora Collection','Caudalie','Nuxe','Clarins','Shiseido','Anua','COSRX','Mixsoon','Torriden','Round Lab','Isntree','Purito','Klairs','Glow Recipe','Summer Fridays','Rhode','Bubble','Byoma','Simple','Neutrogena','Olay','Lierac','Filorga','SVR','Uriage','Mustela','Weleda','Aesop','Origins','Fresh','Tatcha','Laneige','Sulwhasoo','Medicube','Numbuzin','Celimax','Benton','Iunik','Q+A','La Mer','Sisley','Guerlain','Yves Saint Laurent','Armani Beauty','Charlotte Tilbury','Rare Beauty','Fenty Beauty','Huda Beauty','MAC','NARS','Benefit','Too Faced','Urban Decay','Maybelline','Rimmel','Essence','Catrice','Pupa','Deborah Milano','Wycon','Astra Make-Up','Mulac','Espressoh','Drunk Elephant','Sunday Riley','Versed','Naturium','Good Molecules','Hero Cosmetics','La Roche Posay','A-Derma','Ducray','Klorane','Phyto','Furterer','Kerastase','Kérastase','Redken','L’Oréal Professionnel','Davines','Olaplex','K18','Moroccanoil','Nuxe Men','Bulldog','Proraso','L’Occitane',"L'Occitane",'Rituals','The Body Shop','Yves Rocher','Bottega Verde','L’Erbolario',"L'Erbolario",'BioNike','Miamo','Lovren','Somatoline','Elancyl','Clarins Men','Biotherm','Shiseido Men'];
 const CATEGORY_ORDER=['Struccante','Detergente','Esfoliante','Tonico / Essenza','Siero','Trattamento mirato','Contorno occhi','Olio viso','Crema idratante','Maschera','Protezione solare','Labbra','Mani','Piedi','Corpo','Capelli','Makeup','Profumo','Cura viso'];
@@ -307,7 +308,7 @@ let recentSearches=readJSON('skincareRecentSearches',[]);
 let prefs=readJSON('skincarePrefs',{goals:[],budget:'',routineStyle:'equilibrata'});
 let feedMeta=readJSON('skincareFeedMeta',null);
 let feedProducts=[];
-let catalogMeta=null;let catalogPromise=null;
+let catalogMeta=null;let catalogPromise=null;let catalogIndex=null;
 let screen='oggi';
 let momento=new Date().getHours()<15?'mattina':'sera';
 let collectionTab='collection';
@@ -780,7 +781,7 @@ function canonicalShop(name,url=''){
 function normalizeOffer(raw,query,sourceType='live'){
   const title=titleCase(raw.titolo||raw.nome||raw.name||raw.title||'');
   if(!title)return null;
-  const brand=titleCase(raw.marca||raw.brand||extractBrand(title,query));
+  const brand=titleCase(raw.marca||raw.brand||extractBrand(title,sourceType==='catalog'?'':query));
   const name=stripBrand(title,brand);
   const mlObj=parseMl(raw.ml||raw.formato||raw.size||raw.quantity||title);
   const price=parsePrice(raw.prezzo??raw.price??raw.sale_price);
@@ -832,7 +833,7 @@ function tokenOverlap(a,b){
   return common>=2?common/Math.min(a.length,b.length):0;
 }
 function sameVariantNumbers(a,b){
-  const nums=x=>x.filter(w=>/\d/.test(w)).sort().join('|');
+  const nums=x=>x.filter(w=>/\d/.test(w)&&w!=='039'&&!/^\d{4,}$/.test(w)).sort().join('|');
   return nums(a)===nums(b);
 }
 function offerKey(o){return norm(o.marca)+'|'+coreTokens(o.nome,o.marca).sort().join(' ')+'|'+(o.mlValue||'')}
@@ -966,6 +967,21 @@ async function fetchCurated(query){
       sito:x.marca+' ufficiale',ufficiale:true,url:x.fonte,descrizione:x.note},query,'curated')).filter(Boolean);
   }catch(e){return[]}
 }
+const QUERY_SYNONYMS={tonico:'toner',detergente:'cleanser',crema:'cream',siero:'serum',serum:'siero',maschera:'mask',olio:'oil',occhi:'eye',mani:'hand',viso:'face',solare:'spf',night:'notturno',notte:'night',hair:'capelli',capelli:'hair',magic:'magico',foam:'schiuma',mousse:'schiuma',cleanser:'detergente',cream:'crema',oil:'olio',mask:'maschera',toner:'tonico',face:'viso',eye:'occhi',hand:'mani',body:'corpo',corpo:'body',lotion:'lozione',lozione:'lotion'};
+function catalogCandidates(offers,query){
+  if(!catalogIndex){
+    catalogIndex=new Map();
+    offers.forEach((o,i)=>{new Set(norm((o.titolo||o.nome||'')+' '+(o.marca||'')+' '+(o.descrizione||'')).split(' '))
+      .forEach(w=>{if(!w)return;if(!catalogIndex.has(w))catalogIndex.set(w,[]);catalogIndex.get(w).push(i)})});
+  }
+  const generic=new Set(['crema','gel','viso','siero','detergente','maschera','olio','tonico','solare','protezione','spray','latte','balsamo','scrub','peeling','contorno','occhi','corpo','mani','capelli','labbra']);
+  const brandWords=new Set(norm(extractBrand(query,query)).split(' '));
+  let toks=norm(query).split(' ').filter(w=>w.length>1&&!brandWords.has(w)&&!generic.has(w));
+  if(!toks.length)toks=norm(query).split(' ').filter(w=>w.length>1);
+  const ids=new Set();
+  toks.forEach(t=>{[t,QUERY_SYNONYMS[t]].filter(Boolean).forEach(v=>(catalogIndex.get(v)||[]).forEach(i=>ids.add(i)))});
+  return [...ids].map(i=>offers[i]);
+}
 async function fetchCatalog(query){
   try{
     if(!catalogPromise){
@@ -978,8 +994,33 @@ async function fetchCatalog(query){
       generatedLabel:catalog.generatedAt?new Date(catalog.generatedAt).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'in costruzione'};
     const status=$('catalogStatus');
     if(status)status.textContent=offers.length?`${offers.length} offerte · agg. ${catalogMeta.generatedLabel}`:'Gratuito · in costruzione';
-    return offers.map(x=>normalizeOffer(x,query,'catalog')).filter(Boolean);
+    return catalogCandidates(offers,query).map(x=>normalizeOffer(x,query,'catalog')).filter(Boolean);
   }catch(e){return[]}
+}
+function strongMatch(offers,query){
+  const brand=extractBrand(query,query),known=BRANDS.some(b=>norm(b)===norm(brand));
+  const generic=new Set(['crema','gel','viso','siero','detergente','maschera','olio','tonico','solare','protezione','spray','latte','balsamo','scrub','peeling','contorno','occhi','corpo','mani','capelli','labbra']);
+  const brandWords=new Set(norm(brand).split(' '));
+  const distinctive=norm(query).split(' ').filter(w=>w.length>1&&!brandWords.has(w)&&!generic.has(w));
+  return offers.some(o=>{
+    if(known&&norm(o.marca)!==norm(brand))return false;
+    const text=norm(o.marca+' '+o.nome);
+    return distinctive.every(w=>text.includes(w)||(QUERY_SYNONYMS[w]&&text.includes(QUERY_SYNONYMS[w])));
+  });
+}
+function queryVariants(query){
+  const brand=extractBrand(query,query),known=BRANDS.some(b=>norm(b)===norm(brand));
+  const generic=new Set(['crema','gel','viso','face','siero','serum','detergente','cleanser','maschera','mask','olio','oil','tonico','toner','solare','protezione','spray','latte','balsamo','contorno','occhi','corpo','mani','capelli','labbra','the','di','per','con']);
+  const words=norm(query).split(' ').filter(Boolean);
+  const distinctive=words.filter(w=>!generic.has(w));
+  const translated=words.map(w=>QUERY_SYNONYMS[w]||w).join(' ');
+  const variants=[];
+  if(known&&distinctive.length)variants.push(brand+' '+distinctive.filter(w=>!norm(brand).split(' ').includes(w)).join(' '));
+  if(distinctive.length>=2)variants.push(distinctive.join(' '));
+  if(translated&&norm(translated)!==norm(query))variants.push(translated);
+  variants.push(query+' acquista online');
+  if(distinctive.length)variants.push(distinctive.join(' ')+' buy');
+  return [...new Set(variants.map(v=>titleCase(v.trim())).filter(v=>v&&norm(v)!==norm(query)))].slice(0,2);
 }
 async function fetchOpenBeauty(query){
   try{
@@ -1004,22 +1045,39 @@ async function searchProducts(query){
     searchOffers=cache.offers;searchLoading=false;searchSourceNote='Risultati salvati di recente, aggiornamento in corso…';renderSearch();
   }
   const started=performance.now();
-  const [backend,curated,catalog,openBeauty]=await Promise.allSettled([fetchBackend(query),fetchCurated(query),fetchCatalog(query),fetchOpenBeauty(query)]);
-  let offers=[
-    ...feedOffers(query),
-    ...(backend.status==='fulfilled'?backend.value:[]),
-    ...(catalog.status==='fulfilled'?catalog.value:[]),
-    ...(curated.status==='fulfilled'?curated.value:[])
-  ];
-  offers.forEach(o=>o.score=relevance(o,query));
-  offers=offers.filter(o=>o.prezzo&&o.score>=42||(norm(query)===norm(extractBrand(query,query))&&norm(o.marca)===norm(extractBrand(query,query))));
-  if(offers.length<4&&openBeauty.status==='fulfilled'){
-    const extra=openBeauty.value.map(o=>({...o,score:relevance(o,query)})).filter(o=>o.prezzo&&o.score>=42);
-    offers.push(...extra);
+  const backendPromise=fetchBackend(query).catch(()=>[]);
+  const openBeautyPromise=fetchOpenBeauty(query).catch(()=>[]);
+  const prepare=(list)=>{
+    let offers=list.filter(Boolean);
+    offers.forEach(o=>o.score=relevance(o,query));
+    offers=offers.filter(o=>o.prezzo&&o.score>=42||(norm(query)===norm(extractBrand(query,query))&&norm(o.marca)===norm(extractBrand(query,query))));
+    const seen=new Set();offers=offers.filter(o=>{const k=norm(o.marca+'|'+o.nome+'|'+o.ml+'|'+o.sito+'|'+o.prezzo);if(seen.has(k))return false;seen.add(k);return true});
+    offers.sort((a,b)=>b.score-a.score||(a.prezzo??9999)-(b.prezzo??9999));
+    return offers.slice(0,40);
+  };
+  // Prima risposta dal magazzino: non tenere la ricerca in ostaggio del server live.
+  const [curated,catalog]=await Promise.all([fetchCurated(query).catch(()=>[]),fetchCatalog(query).catch(()=>[])]);
+  let offers=prepare([...feedOffers(query),...catalog,...curated]);
+  if(offers.length&&searchQuery===query){
+    searchOffers=offers;searchLoading=false;
+    searchSourceNote=`${offers.length} offerte dal catalogo · ricerca live in corso…`;renderSearch();
   }
-  const seen=new Set();offers=offers.filter(o=>{const k=norm(o.marca+'|'+o.nome+'|'+o.ml+'|'+o.sito+'|'+o.prezzo);if(seen.has(k))return false;seen.add(k);return true});
-  offers.sort((a,b)=>b.score-a.score||(a.prezzo??9999)-(b.prezzo??9999));
-  searchOffers=offers.slice(0,40);searchLoading=false;
+  let backend=await backendPromise;
+  offers=prepare([...feedOffers(query),...backend,...catalog,...curated]);
+  // Fallback generico: se il prodotto esatto non c'è, riprova con varianti della frase.
+  if(!strongMatch(offers,query)){
+    const extras=await Promise.all(queryVariants(query).map(v=>fetchBackend(v).catch(()=>[])));
+    extras.forEach(extra=>{if(extra.length)backend=[...backend,...extra]});
+    if(extras.some(e=>e.length))offers=prepare([...feedOffers(query),...backend,...catalog,...curated]);
+  }
+  if(offers.length<4){
+    const openBeauty=await openBeautyPromise;
+    const extra=openBeauty.filter(o=>strongMatch([o],query));
+    extra.forEach(o=>o.score=relevance(o,query));
+    offers=[...offers,...extra].slice(0,40);
+  }
+  if(searchQuery!==query)return;
+  searchOffers=offers;searchLoading=false;
   const seconds=((performance.now()-started)/1000).toFixed(1).replace('.',',');
   const shops=[...new Set(searchOffers.map(o=>o.sito))];
   searchSourceNote=searchOffers.length?`${searchOffers.length} offerte da ${shops.length} fonti · ${seconds} secondi · catalogo gratuito + ricerca live.`:'Nessuna fonte ha restituito un risultato abbastanza pertinente.';
